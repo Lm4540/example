@@ -81,6 +81,47 @@
 
       <!-- modales -->
 
+      <div class="modal fade" id="EditImageModal" tabindex="-1" aria-labelledby="editImageModalLabel" aria-hidden="true">
+         <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content">
+               <div class="modal-header">
+                  <h5 class="modal-title" id="editImageModalLabel">Editar Imagen del Producto</h5>
+                  <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+               </div>
+               <div class="modal-body">
+                  <h6 class="text-center text-primary mb-3" id="editImageProductName"></h6>
+                  <div class="row align-items-center">
+                     <div class="col-md-6">
+                        <div class="col-md-12">
+                           <div class="form-group text-center">
+                              <label for="fake_image_input" class="subir" style="font-size: 2rem; cursor: pointer;">
+                                 <i class="fas fa-cloud-upload-alt"></i>
+                                 <b>Subir</b> Imagen
+                              </label>
+                              <input type="file" accept="image/*" name="add_image" id="fake_image_input" style="display: none;">
+                           </div>
+                        </div>
+                        <div class="col-md-12 text-center my-2">Ó</div>
+                        <div class="col-md-12 text-center">
+                           <div class="form-group">
+                              <input type="text" id="add-image-fake_text" class="form-control" placeholder="Pega aquí una imagen (Ctrl + V)">
+                           </div>
+                        </div>
+                     </div>
+                     <div class="col-md-6">
+                        <div id="add_image_preview" class="text-center"></div>
+                     </div>
+                     <input type="hidden" id="add_image_real" name="add_image_real">
+                  </div>
+               </div>
+               <div class="modal-footer">
+                  <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                  <button type="button" class="btn btn-primary" id="btnSaveCroppedImage" onclick="save_cropped_image()">Guardar Imagen y Precios</button>
+               </div>
+            </div>
+         </div>
+      </div>
+
       <div class="modal fade" id="Stock_detail" tabindex="-1" aria-labelledby="staticBackdropLabel" aria-hidden="true">
          <div class="modal-dialog">
             <div class="modal-content">
@@ -125,7 +166,41 @@
       details = {};
    var myModal = new bootstrap.Modal(document.getElementById('Stock_detail'), {
       keyboard: true
-   })
+   });
+   var editImageModal = new bootstrap.Modal(document.getElementById('EditImageModal'), {
+      keyboard: true
+   });
+   var current_editing_product_id = null;
+   var pending_images = {};
+   var previewimagezone = document.getElementById("add_image_preview");
+   var realImage = document.getElementById("add_image_real");
+
+   const open_image_editor = (id, name, currentImg) => {
+      current_editing_product_id = id;
+      document.getElementById('editImageProductName').innerText = name;
+      document.getElementById('fake_image_input').value = '';
+      document.getElementById('add-image-fake_text').value = '';
+      realImage.value = pending_images[id] || '';
+      const displayImg = pending_images[id] || currentImg || '/upload/images/image-not-found.png';
+      previewimagezone.innerHTML = `<img src="${displayImg}" class="shadow-4-strong" alt="${name}" style="max-width: 100%; border-radius: 1rem;">`;
+      editImageModal.show();
+   };
+
+   const save_cropped_image = () => {
+      if (!current_editing_product_id) return;
+      const croppedBase64 = realImage.value;
+      if (!croppedBase64 || croppedBase64.length < 23) {
+         return errorMessage('Por favor sube o pega una imagen y recórtala antes de guardar');
+      }
+      pending_images[current_editing_product_id] = croppedBase64;
+      const imgEl = document.getElementById(`img_product_${current_editing_product_id}`);
+      if (imgEl) {
+         imgEl.src = croppedBase64;
+      }
+      const btnEl = document.getElementById(`btn_update_${current_editing_product_id}`);
+      editImageModal.hide();
+      update_price(current_editing_product_id, btnEl);
+   };
 
    const observer = new IntersectionObserver((observed, observer) => {
       observed.forEach((entry => {
@@ -236,11 +311,18 @@
             </div>
           </div>`;
 
-                  div.innerHTML = `<td><img src="${element.image}" alt="Image" class="product_image" style="width: 150px"></td>
+                  const safeName = (element.name || '').replace(/'/g, "\\'");
+                  div.innerHTML = `<td class="text-center">
+                     <img src="${element.image}" id="img_product_${element.id}" alt="Image" class="product_image mb-1" style="width: 150px; cursor: pointer;" onclick="open_image_editor(${element.id}, '${safeName} #SKU ${element.sku}', '${element.image}')" title="Click para cambiar y recortar imagen"><br>
+                     <span class="badge bg-info" onclick="open_image_editor(${element.id}, '${safeName} #SKU ${element.sku}', '${element.image}')"><i class="fas fa-camera me-1"></i>Editar Imagen</span>
+                  </td>
                 <td><span class="product_name" style="cursor:pointer;" onclick="copy('${element.sku}')">${element.name} #SKU ${element.sku}</span></td>
                 <td><input type="number" step="0.01" class="form-control" id="detail_${element.id}" value="${element.price}"></td>
                 <td><input type="number" step="0.01" class="form-control" id="major_${element.id}" value="${element.major}"></td>
-                <td><span class="badge bg-purple" onclick="update_price(${element.id}, this)">Actualizar</span></td>`;
+                <td id="opt_td_${element.id}">
+                   <span class="badge bg-purple" id="btn_update_${element.id}" onclick="update_price(${element.id}, this)">Actualizar</span>
+                   <div id="status_msg_${element.id}" class="mt-1"></div>
+                </td>`;
                   parent.appendChild(div);
                });
             }
@@ -269,6 +351,7 @@
          id,
          detail: fix_number(document.querySelector(`#detail_${id}`).value),
          major: fix_number(document.querySelector(`#major_${id}`).value),
+         image: pending_images[id] || ''
       }
 
 
@@ -277,18 +360,26 @@
       } else if (data.major > data.detail) {
          return errorMessage('El precio de detalle no puede ser más bajo que el precio de mayor');
       } else {
-         let parent = element.parentNode;
-         parent.removeChild(element);
-         parent.innerHTML = `<span class="text-warning">Actualizando...</span>`;
+         let statusBox = document.getElementById(`status_msg_${id}`);
+         if (element) element.style.display = 'none';
+         if (statusBox) statusBox.innerHTML = `<span class="text-warning">Actualizando...</span>`;
          
          postData('/sales/update_price', data)
             .then(res => {
+               if (element) element.style.display = 'inline-block';
                if (res.status == 'success') {
-                  parent.innerHTML = `<span class="text-success">Actualizado</span>`;
+                  delete pending_images[id];
+                  if (res.image) {
+                     const imgEl = document.getElementById(`img_product_${id}`);
+                     if (imgEl) imgEl.src = res.image;
+                  }
+                  if (statusBox) statusBox.innerHTML = `<span class="text-success fw-bold">Actualizado</span>`;
                } else if (res.status == 'errorMessage') {
+                  if (statusBox) statusBox.innerHTML = '';
                   return errorMessage(res.message);
                } else {
                   console.log(res);
+                  if (statusBox) statusBox.innerHTML = '';
                   return errorMessage('Lo sentimos, ha ocurrido un error, por favor recarga la página he inténtalo nuevamente');
                }
             });
@@ -298,6 +389,18 @@
    }
 
    document.addEventListener("DOMContentLoaded", (event) => {
+      captureImagePasted(document.getElementById("add-image-fake_text"), previewimagezone, 1 / 1, realImage);
+
+      document.getElementById('fake_image_input').onchange = function(e) {
+         if (addingImageValidateImage(this)) {
+            AddingImageChargeFromFile(e.srcElement, previewimagezone, 1 / 1, realImage);
+         } else {
+            document.getElementById("add_image_preview").innerHTML = "";
+            realImage.value = "";
+            return errorMessage('Tipo de Archivo no Admitido. Por favor seleccione un archivo de imagen');
+         }
+      };
+
       charge_sucursals();
       getproducts();
 

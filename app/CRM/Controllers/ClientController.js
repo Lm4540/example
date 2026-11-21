@@ -803,6 +803,100 @@ const ClientController = {
             return res.status(500).json({ 'error': 'Internal Server Error' });
         }
     },
+
+    myClientsToDataTable: async (req, res) => {
+        let params = req.query;
+        const sellerId = req.session?.userSession?.employee?.id;
+        let where = {
+            seller: sellerId
+        };
+
+        if (params.search !== undefined && params.search.trim().length > 0) {
+            const term = params.search.trim();
+            where = {
+                [Op.and]: [
+                    { seller: sellerId },
+                    {
+                        [Op.or]: [
+                            { name: { [Op.substring]: term } },
+                            { NRC: { [Op.substring]: term } },
+                            { phone: { [Op.substring]: term } },
+                            { NIT_DUI: { [Op.substring]: term } },
+                        ]
+                    }
+                ]
+            };
+        }
+
+        let order = [['name', 'ASC'], ['id', 'ASC']];
+        if (params.order !== undefined) {
+            order = [[params.order, params.dir || 'ASC']];
+        }
+
+        try {
+            let total_rows = await Client.count({
+                where,
+                col: 'id'
+            });
+
+            let data = await Client.findAll({
+                where,
+                order,
+                offset: parseInt(params.offset) || 0,
+                limit: parseInt(params.limit) || 10,
+                raw: true
+            });
+
+            return res.json({
+                params,
+                total_rows,
+                data
+            });
+        } catch (error) {
+            console.log(error);
+            return res.status(500).json({ error: 'Internal Server Error' });
+        }
+    },
+
+    getMyClientToSelect2: async (req, res) => {
+        let searchLimit = 15;
+        let search = (req.query.search || '').trim();
+        const sellerId = req.session?.userSession?.employee?.id;
+        try {
+            let where = { seller: sellerId };
+            if (search.length > 0) {
+                where = {
+                    [Op.and]: [
+                        { seller: sellerId },
+                        {
+                            [Op.or]: [
+                                { name: { [Op.substring]: search } },
+                                { NIT_DUI: { [Op.substring]: search } },
+                                { NRC: { [Op.substring]: search } },
+                                { phone: { [Op.substring]: search } },
+                            ]
+                        }
+                    ]
+                };
+            }
+
+            let clients = await Client.findAll({
+                where,
+                order: [['name', 'ASC']],
+                limit: searchLimit,
+                raw: true,
+            });
+
+            return res.json(clients.map(el => ({
+                value: el.id,
+                label: `${el.name} ${el.phone ? '(' + el.phone + ')' : ''}`,
+                client: el
+            })));
+        } catch (error) {
+            console.log(error.message);
+            return res.status(500).json({ error: 'Internal Server Error' });
+        }
+    },
 };
 
 module.exports = ClientController;

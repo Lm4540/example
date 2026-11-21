@@ -191,6 +191,12 @@ module.exports = [
         "permission": "create_client_payment"
     },
     {
+        "name": "Revertir Pagos de Clientes",
+        "explication": "Permite revertir pagos realizados por los clientes, afectando los saldos de las ventas relacionadas",
+        "group": "Ventas",
+        "permission": "revert_client_payment"
+    },
+    {
         "name": "Actualizacion de Ventas de otros usuarios",
         "explication": "Permite agregar detalles o realizar cambios en la venta registrada por otro usuario",
         "group": "Ventas",

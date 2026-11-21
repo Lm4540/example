@@ -488,6 +488,9 @@
                       <% if (payment.asigned_amount < payment.amount) { %>
                       <br> <span class="text-success"> Saldo a Favor ($<%= Helper.money_format(payment.amount - payment.asigned_amount) %>)</span>
                       <% } %>
+                      <% if (permission.includes('revert_client_payment') && (Date.now() - new Date(payment.createdAt).getTime()) <= (3 * 24 * 60 * 60 * 1000)) { %>
+                      <br><button type="button" class="badge bg-danger border-0 mt-1" onclick="revert_payment('<%= payment.id %>', this)">Revertir Pago</button>
+                      <% } %>
                     </td>
                   </tr>
                   <% }) %>

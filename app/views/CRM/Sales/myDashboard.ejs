@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <%- include('../../Layouts/Head.ejs') %>
+  <link rel="stylesheet" href="assets/libs/grid/mermaid.css">
+  <link rel="stylesheet" href="assets/libs/choices/choices.min.css">
+  <style>
+    .status-stat-card {
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+      border-radius: 0.75rem;
+      text-decoration: none !important;
+    }
+
+    .status-stat-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 6px 15px rgba(0, 0, 0, 0.12);
+    }
+
+    .status-stat-card.active-filter {
+      border: 2px solid #568add !important;
+      box-shadow: 0 4px 12px rgba(86, 138, 221, 0.25);
+    }
+  </style>
+</head>
+
+<body class="<%= darkMode %>">
+  <%- include('../../Layouts/SideBar.ejs') %>
+  <div id="main">
+    <%- include('../../Layouts/NavBar.ejs') %>
+    <div class="main-content container-fluid">
+
+      <!-- Encabezado y Selector Rápido de Clientes del Vendedor -->
+      <div class="card mb-4 shadow-sm">
+        <div class="card-body">
+          <div class="row align-items-center g-3">
+            <div class="col-12 col-lg-5">
+              <h3 class="mb-1">
+                Mis Ventas
+              </h3>
+              <p class="text-muted mb-0">
+                Vendedor: <strong><%= sellerEmployee ? sellerEmployee.name : user.AllName %></strong> <br>
+                Clientes Asignados: <span class="badge bg-primary"><%= myClients.length %></span> <br>
+                Ventas en Proceso: <span class="badge bg-warning text-dark"><%= statusCounts.all %></span>
+              </p>
+            </div>
+            <div class="col-12 col-lg-7">
+              <div class="row g-2 align-items-center">
+                <div class="col-12 col-md-8">
+                  <select id="quickClientSelect" class="form-control">
+                    <option value="">-- Seleccionar Cliente Asignado para Agregar Productos --</option>
+                    <% myClients.forEach(c => { %>
+                    <option value="<%= c.id %>">
+                      <%= c.name %> <%= c.phone ? '(' + c.phone + ')' : '' %> <%= c.NIT_DUI ? ' - ' + c.NIT_DUI : '' %>
+                    </option>
+                    <% }) %>
+                  </select>
+                </div>
+                <div class="col-12 col-md-4 d-flex gap-2">
+                  <button type="button" class="btn btn-primary round w-100" onclick="irAClienteSeleccionado()">
+                    <i class="fas fa-cart-plus me-1"></i> Ir al Cliente
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tarjetas de Resumen / Filtro Rápido de Ventas Pendientes del Vendedor -->
+      <div class="row g-3 mb-4">
+        <div class="col-6 col-sm-4 col-lg-2">
+          <a href="/sales/my_dashboard?_status=all&tab=in_process" class="card status-stat-card h-100 <%= selectedStatus === 'all' ? 'active-filter' : '' %>">
+            <div class="card-body text-center p-3">
+              <h6 class="text-muted mb-1">Todas Activas</h6>
+              <h3 class="mb-0 text-primary"><%= statusCounts.all %></h3>
+              <small class="text-muted">En curso</small>
+            </div>
+          </a>
+        </div>
+        <div class="col-6 col-sm-4 col-lg-2">
+          <a href="/sales/my_dashboard?_status=process&tab=in_process" class="card status-stat-card h-100 <%= selectedStatus === 'process' ? 'active-filter' : '' %>">
+            <div class="card-body text-center p-3">
+              <h6 class="text-muted mb-1">En Proceso</h6>
+              <h3 class="mb-0 text-danger"><%= statusCounts.process %></h3>
+              <small class="text-muted">Pend. de Cierre</small>
+            </div>
+          </a>
+        </div>
+        <div class="col-6 col-sm-4 col-lg-2">
+          <a href="/sales/my_dashboard?_status=closed&tab=in_process" class="card status-stat-card h-100 <%= selectedStatus === 'closed' ? 'active-filter' : '' %>">
+            <div class="card-body text-center p-3">
+              <h6 class="text-muted mb-1">Cerradas</h6>
+              <h3 class="mb-0 text-warning"><%= statusCounts.closed %></h3>
+              <small class="text-muted">Pend. Preparación</small>
+            </div>
+          </a>
+        </div>
+        <div class="col-6 col-sm-4 col-lg-2">
+          <a href="/sales/my_dashboard?_status=prepared&tab=in_process" class="card status-stat-card h-100 <%= selectedStatus === 'prepared' ? 'active-filter' : '' %>">
+            <div class="card-body text-center p-3">
+              <h6 class="text-muted mb-1">Preparadas</h6>
+              <h3 class="mb-0 text-info"><%= statusCounts.prepared %></h3>
+              <small class="text-muted">Listas para envío</small>
+            </div>
+          </a>
+        </div>
+        <div class="col-6 col-sm-4 col-lg-2">
+          <a href="/sales/my_dashboard?_status=transport&tab=in_process" class="card status-stat-card h-100 <%= selectedStatus === 'transport' ? 'active-filter' : '' %>">
+            <div class="card-body text-center p-3">
+              <h6 class="text-muted mb-1">En Ruta</h6>
+              <h3 class="mb-0 text-primary"><%= statusCounts.transport %></h3>
+              <small class="text-muted">Pend. de Entrega</small>
+            </div>
+          </a>
+        </div>
+        <div class="col-6 col-sm-4 col-lg-2">
+          <a href="/sales/my_dashboard?_status=delivered&tab=in_process" class="card status-stat-card h-100 <%= selectedStatus === 'delivered' ? 'active-filter' : '' %>">
+            <div class="card-body text-center p-3">
+              <h6 class="text-muted mb-1">Entregadas</h6>
+              <h3 class="mb-0 text-success"><%= statusCounts.delivered %></h3>
+              <small class="text-muted">Pend. de Pago</small>
+            </div>
+          </a>
+        </div>
+      </div>
+
+      <!-- Pestañas Principales del Dashboard -->
+      <ul class="nav nav-underline mb-3 pb-1" id="myDashboardTabs" role="tablist">
+        <li class="nav-item me-3" role="presentation">
+          <button class="nav-link text-nowrap <%= activeTab === 'in_process' ? 'active' : '' %>" id="tab-in-process-btn" data-bs-toggle="tab" data-bs-target="#tab-in-process" type="button" role="tab">
+            <i class="fas fa-tasks me-1"></i> Ventas Pendientes / En Proceso (<%= sales.length %>)
+          </button>
+        </li>
+        <li class="nav-item me-3" role="presentation">
+          <button class="nav-link text-nowrap <%= activeTab === 'my_clients' ? 'active' : '' %>" id="tab-my-clients-btn" data-bs-toggle="tab" data-bs-target="#tab-my-clients" type="button" role="tab">
+            <i class="fas fa-user-friends me-1"></i> Buscador de Mis Clientes (<%= myClients.length %>)
+          </button>
+        </li>
+        <li class="nav-item me-3" role="presentation">
+          <button class="nav-link text-nowrap <%= activeTab === 'history' ? 'active' : '' %>" id="tab-history-btn" data-bs-toggle="tab" data-bs-target="#tab-history" type="button" role="tab">
+            <i class="fas fa-history me-1"></i> Mis Ventas Finalizadas (<%= finalizedSellerSales.length %>)
+          </button>
+        </li>
+      </ul>
+
+      <div class="tab-content" id="myDashboardTabsContent">
+
+        <!-- TAB 1: VENTAS EN PROCESO DEL VENDEDOR LOGUEADO (IGUAL QUE /sales/inProccess PERO SOLO DEL VENDEDOR) -->
+        <div class="tab-pane fade <%= activeTab === 'in_process' ? 'show active' : '' %>" id="tab-in-process" role="tabpanel">
+          <div class="card">
+            <div class="card-header">
+              <div class="row align-items-end g-3">
+                <div class="col-12 col-md-4">
+                  <label for="status_select" class="form-label fw-bold">Filtrar por Estado (Pendientes de Pago, Entrega, Preparación o Cierre)</label>
+                  <select name="status_select" id="status_select" class="form-control">
+                    <option value="all" <%= selectedStatus === 'all' ? 'selected' : '' %>>TODOS LOS ESTADOS PENDIENTES</option>
+                    <% _options.forEach(el => { %>
+                    <option value="<%= el.id %>" <%= selectedStatus === el.id ? 'selected' : '' %>><%= el.name.toUpperCase() %></option>
+                    <% }) %>
+                  </select>
+                </div>
+                <div class="col-12 col-md-2">
+                  <button class="btn round btn-warning w-100" onclick="filtrarMisVentas()">
+                    <i class="fas fa-filter me-1"></i> Filtrar
+                  </button>
+                </div>
+                <div class="col-12 col-md-6">
+                  <label for="searchBox" class="form-label fw-bold">Buscar Cliente en Ventas en Proceso</label>
+                  <input type="search" class="form-control" id="searchBox" placeholder="Escribe el nombre de un Cliente para buscar...">
+                </div>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="table-responsive">
+                <table class="table table-sm table-hover table-bordered align-middle">
+                  <thead>
+                    <tr class="text-center">
+                      <th>ID</th>
+                      <th>Cliente</th>
+                      <th>Fecha de Apertura</th>
+                      <th>Monto Total</th>
+                      <th>Cobrado / Saldo Pend.</th>
+                      <th>Vendedor</th>
+                      <th>Sucursal</th>
+                      <th>Estado</th>
+                      <th>Opciones</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tabla-parcial" style="display:none;"></tbody>
+                  <tbody id="tabla-completa">
+                    <% if (sales.length === 0) { %>
+                    <tr>
+                      <td colspan="9" class="text-center text-muted py-4">
+                        No tienes ventas pendientes en este estado.
+                      </td>
+                    </tr>
+                    <% } %>
+                    <% sales.forEach(sale => {
+                      const totalVenta = Helper.fix_number(Number.parseFloat(sale.balance || 0) + Number.parseFloat(sale.delivery_amount || 0));
+                      const cobrado = Helper.fix_number(Number.parseFloat(sale.collected || 0));
+                      const pendientePago = Helper.fix_number(totalVenta - cobrado);
+                    %>
+                    <tr class="text-center">
+                      <td>#<%= sale.id %></td>
+                      <td data-name="<%= clients[sale.client] || 'Cliente #' + sale.client %>">
+                        <a href="/sales/client/view/<%= sale.client %>" class="fw-bold">
+                          <%= clients[sale.client] || ('Cliente #' + sale.client) %>
+                        </a>
+                      </td>
+                      <td>
+                        <% if (sale._status == "transport") { %>
+                        <span class="text-success">
+                          <%= Helper.date_to_spanish(sale.createdAt) %>
+                        </span>
+                        <% } else if (limit_date_2 > sale.createdAt) { %>
+                        <span class="<%= limit_date > sale.createdAt ? 'text-danger' : 'text-warning' %>">
+                          <%= Helper.date_to_spanish(sale.createdAt) %>
+                        </span>
+                        <% } else { %>
+                        <span>
+                          <%= Helper.date_to_spanish(sale.createdAt) %>
+                        </span>
+                        <% } %>
+                      </td>
+                      <td>$<%= Helper.money_format(totalVenta) %></td>
+                      <td>
+                        <span class="text-success">$<%= Helper.money_format(cobrado) %></span>
+                        <% if (pendientePago > 0) { %>
+                        <br><small class="text-danger">Pend.: $<%= Helper.money_format(pendientePago) %></small>
+                        <% } %>
+                      </td>
+                      <td><%= sellers[sale.seller] || (sellerEmployee ? sellerEmployee.name : '') %></td>
+                      <td><%= sucursalsMap[sale.sucursal] || sale.sucursal %></td>
+                      <td>
+                        <span class="badge <%= sale._status === 'process' ? 'bg-danger' : (sale._status === 'delivered' ? 'bg-success' : (sale._status === 'closed' ? 'bg-warning text-dark' : 'bg-primary')) %>">
+                          <%= status[sale._status] || sale._status %>
+                        </span>
+                      </td>
+                      <td>
+                        <a href="/sales/client/view/<%= sale.client %>" class="badge bg-primary mb-1" title="Agregar productos o gestionar pedido del cliente">
+                          <i class="fas fa-cart-plus"></i> Ver Cliente
+                        </a>
+                        <a href="/sales/view/<%= sale.id %>" class="badge bg-danger mb-1">
+                          Ver Venta
+                        </a>
+                      </td>
+                    </tr>
+                    <% }) %>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: BUSCADOR DE CLIENTES ASIGNADOS AL VENDEDOR -->
+        <div class="tab-pane fade <%= activeTab === 'my_clients' ? 'show active' : '' %>" id="tab-my-clients" role="tabpanel">
+          <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center flex-wrap">
+              <h4 class="mb-0">Mis Clientes Asignados</h4>
+              <a href="/sales/client/create" class="btn btn-sm btn-success round">
+                <i class="fas fa-user-plus me-1"></i> Nuevo Cliente
+              </a>
+            </div>
+            <div class="card-body">
+              <div id="myClientsDataTable"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 3: HISTORIAL DE VENTAS FINALIZADAS DEL VENDEDOR -->
+        <div class="tab-pane fade <%= activeTab === 'history' ? 'show active' : '' %>" id="tab-history" role="tabpanel">
+          <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center flex-wrap">
+              <h4 class="mb-0">Mis Últimas Ventas Finalizadas / Cobradas</h4>
+              <div style="min-width: 280px;">
+                <input type="search" class="form-control" id="searchBoxHistory" placeholder="Filtrar por nombre de cliente...">
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="table-responsive">
+                <table class="table table-sm table-hover table-bordered align-middle">
+                  <thead>
+                    <tr class="text-center">
+                      <th>ID</th>
+                      <th>Cliente</th>
+                      <th>Fecha</th>
+                      <th>Monto Total</th>
+                      <th>Cobrado</th>
+                      <th>Sucursal</th>
+                      <th>Estado</th>
+                      <th>Opciones</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tabla-history-completa">
+                    <% if (finalizedSellerSales.length === 0) { %>
+                    <tr>
+                      <td colspan="8" class="text-center text-muted py-4">No hay ventas finalizadas registradas para este vendedor.</td>
+                    </tr>
+                    <% } %>
+                    <% finalizedSellerSales.forEach(sale => {
+                      const totalS = Helper.fix_number(Number.parseFloat(sale.balance || 0) + Number.parseFloat(sale.delivery_amount || 0));
+                    %>
+                    <tr class="text-center history-row" data-name="<%= (clients[sale.client] || '').toLowerCase() %>">
+                      <td>#<%= sale.id %></td>
+                      <td>
+                        <a href="/sales/client/view/<%= sale.client %>">
+                          <%= clients[sale.client] || ('Cliente #' + sale.client) %>
+                        </a>
+                      </td>
+                      <td><%= Helper.date_to_spanish(sale.createdAt) %></td>
+                      <td>$<%= Helper.money_format(totalS) %></td>
+                      <td>$<%= Helper.money_format(sale.collected) %></td>
+                      <td><%= sucursalsMap[sale.sucursal] || sale.sucursal %></td>
+                      <td>
+                        <span class="badge <%= sale._status === 'collected' ? 'bg-success' : 'bg-secondary' %>">
+                          <%= status[sale._status] || sale._status %>
+                        </span>
+                      </td>
+                      <td>
+                        <a href="/sales/client/view/<%= sale.client %>" class="badge bg-primary">
+                          <i class="fas fa-cart-plus"></i> Ver Cliente
+                        </a>
+                        <a href="/sales/view/<%= sale.id %>" class="badge bg-danger">Ver Venta</a>
+                      </td>
+                    </tr>
+                    <% }) %>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <%- include('../../Layouts/Footer.ejs') %>
+  </div>
+</body>
+
+<%- include('../../Layouts/Scripts.ejs') %>
+<script src="assets/libs/grid/gridjs.js"></script>
+<script src="assets/libs/choices/choices.min.js"></script>
+
+<script>
+  // Selector rápido de clientes del vendedor -> redirige directamente a /sales/client/view/:id
+  const quickClientEl = document.getElementById('quickClientSelect');
+  const quickClientChoices = new Choices(quickClientEl, {
+    searchEnabled: true,
+    itemSelectText: 'Seleccionar',
+    shouldSort: false
+  });
+
+  quickClientEl.addEventListener('change', () => {
+    if (quickClientEl.value) {
+      irAClienteSeleccionado();
+    }
+  });
+
+  const irAClienteSeleccionado = () => {
+    const cid = quickClientEl.value;
+    if (!cid) {
+      return errorMessage('Selecciona un cliente de la lista');
+    }
+    window.location.href = `/sales/client/view/${cid}`;
+  };
+
+  // Filtrado de Ventas en Proceso del Vendedor Logueado
+  const filtrarMisVentas = () => {
+    let st = document.querySelector("#status_select").value;
+    window.location.href = `/sales/my_dashboard?_status=${st}&tab=in_process`;
+  };
+
+  var timer_search;
+  var search_last_val = "";
+
+  const buscarCliente = (text, min) => {
+    let content = "";
+    if (text.length >= min) {
+      let body = document.querySelector('#tabla-completa').querySelectorAll('tr');
+      body.forEach(tr => {
+        if (!tr.cells || tr.cells.length < 2 || !tr.cells[1].dataset.name) return;
+        let q = text.toLowerCase();
+        let name = tr.cells[1].dataset.name.toLowerCase();
+        if (name.includes(q)) {
+          content += `<tr class="text-center">${tr.innerHTML}</tr>`;
+        }
+      });
+
+      document.querySelector('#tabla-parcial').style.display = 'table-row-group';
+      document.querySelector('#tabla-completa').style.display = 'none';
+    } else {
+      document.querySelector('#tabla-parcial').style.display = 'none';
+      document.querySelector('#tabla-completa').style.display = 'table-row-group';
+    }
+    document.querySelector('#tabla-parcial').innerHTML = content;
+    return false;
+  };
+
+  // Buscador de clientes asignados al vendedor (Grid.js)
+  const cleanNumber = a => (a || '').replaceAll(' ', '').replaceAll('+', '').replaceAll('-', '');
+  var myClientsGrid = new gridjs.Grid({
+    columns: [{
+        name: 'Cliente',
+        formatter: (cell) => gridjs.html(cell),
+      },
+      {
+        name: 'Contacto y Dirección',
+        formatter: (cell) => gridjs.html(cell),
+        sort: false,
+      },
+      {
+        name: 'Acciones',
+        formatter: (cell) => gridjs.html(cell),
+        sort: false,
+      }
+    ],
+    search: {
+      server: {
+        url: (prev, keyword) => keyword.length > 0 ? `${prev}&search=${encodeURIComponent(keyword.trim())}` : prev,
+      },
+      debounceTimeout: 600,
+    },
+    sort: {
+      server: {
+        url: (prev, columns) => {
+          if (!columns.length) return prev;
+          const col = columns[0];
+          const dir = col.direction === 1 ? 'asc' : 'desc';
+          let colName = ['name', 'NRC'][col.index] || 'name';
+          return `${prev}&order=${colName}&dir=${dir}`;
+        }
+      }
+    },
+    pagination: {
+      limit: 10,
+      summary: true,
+      server: {
+        url: (prev, page, limit) => `${prev}&limit=${limit}&offset=${page * limit}`,
+      }
+    },
+    server: {
+      url: '/sales/my_dashboard/clients?a=a',
+      total: data => data.total_rows,
+      then: data => data.data.map(element => {
+        let name = `<a href="/sales/client/view/${element.id}" class="fw-bold">${element.name}</a>`;
+        name += element.NIT_DUI != null && element.NIT_DUI.length > 0 ? `<br><span>NIT / DUI: ${element.NIT_DUI}</span>` : '';
+        name += element.NRC != null && element.NRC.length > 0 ? `<br><span>NRC: ${element.NRC}</span>` : '';
+        name += element.type === 'minor' ? '<br><span class="badge bg-light text-dark">Compras al Detalle</span>' : '<br><span class="badge bg-info">Compras al por Mayor</span>';
+
+        let mail = element.email ? `<span>Email: <a href="mailto:${element.email}">${element.email}</a></span><br>` : '';
+        let contact = `<span>Llamar: <a href="tel:${element.phone}">${element.phone || 'N/A'}</a></span><br>
+          <span>WhatsApp: <a target="_blank" href="https://wa.me/${cleanNumber(element.phone)}">${element.phone || 'N/A'}</a></span><br>
+          ${mail}` + (element.direction ? `<span>Dir: ${element.direction}</span>` : '');
+
+        let actions = `
+          <a href="/sales/client/view/${element.id}" class="btn btn-sm btn-primary round">
+            <i class="fas fa-cart-plus me-1"></i> Ver Cliente
+          </a>
+        `;
+        return [name, contact, actions];
+      }),
+    },
+    className: {
+      search: 'text-center ml-5 mt-2 mb-2',
+      table: 'table table-bordered align-middle'
+    },
+    language: {
+      search: {
+        placeholder: 'Buscar en mis clientes por nombre, DUI/NIT, NRC o teléfono...'
+      },
+      sort: {
+        sortAsc: 'Ordenar ascendente',
+        sortDesc: 'Ordenar descendente'
+      },
+      pagination: {
+        previous: 'Anterior',
+        next: 'Siguiente',
+        navigate: (page, pages) => `Página ${page} de ${pages}`,
+        page: (page) => `Página ${page}`,
+        showing: 'Mostrando',
+        of: 'de',
+        to: 'hasta',
+        results: 'clientes',
+      },
+      loading: 'Cargando tus clientes...',
+      noRecordsFound: 'No tienes clientes asignados que coincidan con la búsqueda',
+      error: 'Ha ocurrido un error al cargar tus clientes',
+    }
+  }).render(document.getElementById("myClientsDataTable"));
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const searchInput = document.querySelector('#searchBox');
+    if (searchInput) {
+      searchInput.addEventListener('input', (e) => {
+        let val = e.target.value;
+        if (search_last_val !== val) {
+          search_last_val = val;
+          clearTimeout(timer_search);
+          timer_search = setTimeout(() => {
+            buscarCliente(search_last_val.trim(), 2);
+          }, 350);
+        }
+      });
+    }
+
+    const searchHistoryInput = document.querySelector('#searchBoxHistory');
+    if (searchHistoryInput) {
+      searchHistoryInput.addEventListener('input', (e) => {
+        const q = e.target.value.trim().toLowerCase();
+        document.querySelectorAll('.history-row').forEach(row => {
+          const name = row.dataset.name || '';
+          row.style.display = (!q || name.includes(q)) ? '' : 'none';
+        });
+      });
+    }
+  });
+</script>
+
+</html>

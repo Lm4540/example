@@ -19,6 +19,7 @@ router.get('/client/create', ClientController.getCreationView);
 router.post('/client/create', ClientController.createClient);
 router.post('/client/create_payment', SaleController.createPayment);
 router.post('/client/create_payment2', SaleController.createPayment2);
+router.post('/client/revert_payment', (req, res, next) => Auth.HasPermission(req, res, next, ['revert_client_payment']), SaleController.revertPayment);
 
 router.post('/client/re_payment', SaleController.relacionar_pago);
 
@@ -97,6 +98,12 @@ router.patch('/promos/:id/toggle', (req, res, next) => Auth.HasPermission(req, r
 router.delete('/promos/:id', (req, res, next) => Auth.HasPermission(req, res, next, ['destroy_promotion']),  PromotionController.destroy);
 router.get('/promos/:id/verify-stock', PromotionController.verifyStock);
 router.get('/promos/select2', PromotionController.select2);
+
+// My Dashboard (Vendedor Logueado)
+router.get('/my_dashboard', SaleController.myDashboard);
+router.get('/my_dashboard/client/:id(\\d+)', SaleController.myDashboard);
+router.get('/my_dashboard/clients', ClientController.myClientsToDataTable);
+router.get('/my_dashboard/clients_select2', ClientController.getMyClientToSelect2);
 
 
 

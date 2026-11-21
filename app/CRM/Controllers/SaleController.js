@@ -315,6 +315,23 @@ const SaleController = {
                     message: 'El precio de detalle no puede ser más bajo que el precio de mayor'
                 });
             } else {
+                if (data.image && typeof data.image === 'string' && data.image.length > 23) {
+                    try {
+                        let image_name = 'pd_' + Helper.generateNameForUploadedFile() + '.jpg';
+                        let location = path.join(__dirname, '..', '..', '..', 'public', 'upload', 'images', image_name);
+                        let image_data = data.image.includes('base64,')
+                            ? data.image.split('base64,')[1]
+                            : data.image.slice(23);
+                        await fs.promises.writeFile(location, image_data, 'base64');
+                        product.image = image_name;
+                    } catch (err) {
+                        console.error('Error guardando imagen en update_price:', err);
+                        return res.status(500).json({
+                            status: 'errorMessage',
+                            message: 'No se pudo guardar la imagen del producto'
+                        });
+                    }
+                }
 
                 product.base_price = detail;
                 product.major_price = major;
@@ -322,7 +339,9 @@ const SaleController = {
                 await product.save();
 
                 return res.json({
-                    status: 'success', message: 'Producto Actualizado'
+                    status: 'success',
+                    message: 'Producto Actualizado',
+                    image: product.image
                 });
 
             }
@@ -1775,7 +1794,7 @@ const SaleController = {
             }
         }
 
-        return res.json({code: 404, message: 'sale not Found'})
+        return res.json({ code: 404, message: 'sale not Found' })
     },
 
     quit_detail_revised_old: async (req, res) => {
@@ -3537,6 +3556,274 @@ const SaleController = {
 
         return res.render('CRM/Client/registered_providers', { pageTitle: 'Proveedores Registrados', clients });
 
+    },
+
+    myDashboard: async (req, res, next) => {
+        try {
+            let targetClientId = req.params.id || req.query.client_id || null;
+            if (targetClientId) {
+                return res.redirect(`/sales/client/view/${targetClientId}`);
+            }
+
+            const sellerId = req.session?.userSession?.employee?.id;
+            const sellerEmployee = sellerId ? await Employee.findByPk(sellerId) : null;
+
+            let _options = [
+                { id: 'process', name: 'En Proceso' },
+                { id: 'closed', name: 'Cerrado' },
+                { id: 'prepared', name: 'Paquete Preparado' },
+                { id: 'transport', name: 'En Ruta' },
+                { id: 'delivered', name: 'Entregado' },
+                { id: 'to_resend', name: 'Marcado para reenvio' },
+            ];
+
+            let selectedStatus = req.query._status !== undefined && req.query._status !== 'all' ? req.query._status : null;
+            let activeTab = req.query.tab || 'in_process';
+
+            let allActiveSales = await Sale.findAll({
+                where: {
+                    seller: sellerId,
+                    _status: {
+                        [Op.notIn]: ['collected', 'revoked'],
+                    }
+                },
+                order: [['id', 'DESC']]
+            });
+
+            let statusCounts = {
+                all: allActiveSales.length,
+                process: 0,
+                closed: 0,
+                prepared: 0,
+                transport: 0,
+                delivered: 0,
+                to_resend: 0,
+                delivery_failed: 0,
+                revoking: 0
+            };
+
+            allActiveSales.forEach(s => {
+                if (statusCounts[s._status] !== undefined) {
+                    statusCounts[s._status]++;
+                }
+            });
+
+            let sales = selectedStatus
+                ? allActiveSales.filter(s => s._status === selectedStatus)
+                : allActiveSales;
+
+            let finalizedSellerSales = await Sale.findAll({
+                where: {
+                    seller: sellerId,
+                    _status: {
+                        [Op.in]: ['collected', 'revoked'],
+                    }
+                },
+                order: [['id', 'DESC']],
+                limit: 50
+            });
+
+            let limit_date = new Date();
+            limit_date.setDate(limit_date.getDate() - 7);
+
+            let limit_date_2 = new Date();
+            limit_date_2.setDate(limit_date_2.getDate() - 4);
+
+            let myClients = await Client.findAll({
+                where: { seller: sellerId },
+                order: [['name', 'ASC']]
+            });
+
+            let saleClientIds = [...new Set([...allActiveSales.map(s => s.client), ...finalizedSellerSales.map(s => s.client)])];
+            let extraClients = saleClientIds.length > 0
+                ? await Client.findAll({ where: { id: { [Op.in]: saleClientIds } } })
+                : [];
+
+            let clients = {};
+            myClients.forEach(c => { clients[c.id] = c.name; });
+            extraClients.forEach(c => { clients[c.id] = c.name; });
+
+            let employees = await Employee.findAll({
+                where: { isSeller: true },
+                order: [['name', 'ASC']]
+            });
+            let sellers = {};
+            employees.forEach(e => {
+                let name = e.name.split(' ');
+                sellers[e.id] = name.length == 4 ? `${name[0]} ${name[2]}` : e.name;
+            });
+
+            let all_sucursals = await Sucursal.findAll();
+            let sucursals = {};
+            all_sucursals.forEach(el => { sucursals[el.id] = el.abreviation; });
+
+            return res.render('CRM/Sales/myDashboard', {
+                pageTitle: 'Mis Ventas',
+                sellerId,
+                sellerEmployee,
+                selectedStatus: selectedStatus || 'all',
+                activeTab,
+                statusCounts,
+                sucursalsMap: sucursals,
+                all_sucursals,
+                sellers,
+                clients,
+                myClients,
+                sales,
+                finalizedSellerSales,
+                status,
+                limit_date,
+                limit_date_2,
+                employees,
+                _options
+            });
+        } catch (error) {
+            console.error(error);
+            return next ? next(error) : res.status(500).send(error.message);
+        }
+    },
+
+    revertPayment: async (req, res) => {
+        try {
+            let paymentId = req.body.payment_id || req.body.id || req.params.id;
+            if (!paymentId) {
+                return res.json({
+                    status: 'errorMessage',
+                    message: 'Debe proporcionar el ID del pago a revertir'
+                });
+            }
+
+            let registered_payment = await SalePayment.findByPk(paymentId);
+            if (!registered_payment) {
+                return res.json({
+                    status: 'errorMessage',
+                    message: 'Pago no encontrado'
+                });
+            }
+
+            const paymentDate = new Date(registered_payment.createdAt || registered_payment.fecha);
+            const maxAgeMs = 3 * 24 * 60 * 60 * 1000;
+            if (isNaN(paymentDate.getTime()) || (Date.now() - paymentDate.getTime()) > maxAgeMs) {
+                return res.json({
+                    status: 'errorMessage',
+                    message: 'No se puede revertir este pago porque tiene una antigüedad mayor a 3 días'
+                });
+            }
+
+            let client = await Client.findByPk(registered_payment.client);
+
+            return await sequelize.transaction(async (t) => {
+                let salesMap = {};
+                let paymentSales = Array.isArray(registered_payment.sales) ? registered_payment.sales : [];
+                paymentSales.forEach(item => {
+                    if (item && item.id) {
+                        let sId = Number(item.id);
+                        let amt = Number.parseFloat(item.amount) || 0;
+                        salesMap[sId] = Helper.fix_number((salesMap[sId] || 0) + amt);
+                    }
+                });
+
+                let clientSales = await Sale.findAll({
+                    where: { client: registered_payment.client },
+                    transaction: t
+                });
+
+                let affectedSales = [];
+
+                for (let i = 0; i < clientSales.length; i++) {
+                    let sale = clientSales[i];
+                    let salePays = Array.isArray(sale.payments) ? sale.payments : [];
+                    let hasPaymentInSale = salePays.some(p => Number(p.id) === Number(registered_payment.id));
+                    let amountFromSalePays = salePays
+                        .filter(p => Number(p.id) === Number(registered_payment.id))
+                        .reduce((acc, p) => acc + (Number.parseFloat(p.amount) || 0), 0);
+
+                    let amountToRevert = salesMap[sale.id] !== undefined
+                        ? salesMap[sale.id]
+                        : Helper.fix_number(amountFromSalePays);
+
+                    if (amountToRevert > 0 || hasPaymentInSale) {
+                        let currentCollected = Number.parseFloat(sale.collected) || 0;
+                        sale.collected = Math.max(0, Helper.fix_number(currentCollected - amountToRevert));
+                        sale.payments = salePays.filter(p => Number(p.id) !== Number(registered_payment.id));
+
+                        let totalSale = Helper.fix_number(Number.parseFloat(sale.balance || 0) + Number.parseFloat(sale.delivery_amount || 0));
+                        if (sale._status === 'collected' && sale.collected < totalSale) {
+                            sale._status = 'delivered';
+                        }
+
+                        await sale.save({ transaction: t });
+                        affectedSales.push({
+                            sale_id: sale.id,
+                            reverted_amount: amountToRevert,
+                            new_collected: sale.collected,
+                            new_status: sale._status
+                        });
+                        delete salesMap[sale.id];
+                    }
+                }
+
+                let remainingSaleIds = Object.keys(salesMap);
+                for (let j = 0; j < remainingSaleIds.length; j++) {
+                    let sId = Number(remainingSaleIds[j]);
+                    let amountToRevert = salesMap[sId];
+                    let sale = await Sale.findByPk(sId, { transaction: t });
+                    if (sale) {
+                        let salePays = Array.isArray(sale.payments) ? sale.payments : [];
+                        let currentCollected = Number.parseFloat(sale.collected) || 0;
+                        sale.collected = Math.max(0, Helper.fix_number(currentCollected - amountToRevert));
+                        sale.payments = salePays.filter(p => Number(p.id) !== Number(registered_payment.id));
+
+                        let totalSale = Helper.fix_number(Number.parseFloat(sale.balance || 0) + Number.parseFloat(sale.delivery_amount || 0));
+                        if (sale._status === 'collected' && sale.collected < totalSale) {
+                            sale._status = 'delivered';
+                        }
+
+                        await sale.save({ transaction: t });
+                        affectedSales.push({
+                            sale_id: sale.id,
+                            reverted_amount: amountToRevert,
+                            new_collected: sale.collected,
+                            new_status: sale._status
+                        });
+                    }
+                }
+
+                if (client) {
+                    let currentClientPayments = Number.parseFloat(client.payments) || 0;
+                    client.payments = Math.max(0, Helper.fix_number(currentClientPayments - Number.parseFloat(registered_payment.amount || 0)));
+                    await client.save({ transaction: t });
+
+                    const bankRefInfo = registered_payment.type === 'money'
+                        ? 'Efectivo'
+                        : `Banco: ${registered_payment.bank || 'N/A'}, Referencia: ${registered_payment.reference || 'N/A'}`;
+
+                    const ClientObservation = require('../Models/ClientObservation');
+                    await ClientObservation.create({
+                        client: client.id,
+                        createdBy: req.session?.userSession?.shortName || 'Sistema',
+                        observation: `<p>Pago revertido (ID #${registered_payment.id}) por monto de $${Helper.money_format(registered_payment.amount)} (${bankRefInfo}). Ventas afectadas: ${affectedSales.map(s => '#' + s.sale_id + ' (-$' + Helper.money_format(s.reverted_amount) + ')').join(', ') || 'Saldo a favor'}</p>`
+                    }, { transaction: t });
+                }
+
+                await registered_payment.destroy({ transaction: t });
+
+                return res.json({
+                    status: 'success',
+                    message: 'Pago revertido correctamente y saldos de ventas actualizados',
+                    data: {
+                        reverted_payment_id: paymentId,
+                        affected_sales: affectedSales
+                    }
+                });
+            });
+        } catch (error) {
+            console.error(error);
+            return res.json({
+                status: 'errorMessage',
+                message: error.message || 'Error al revertir el pago'
+            });
+        }
     }
 
 };
