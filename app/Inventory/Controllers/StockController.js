@@ -2688,6 +2688,26 @@ const StockController = {
         res.render('Inventory/Product/specialSetLocations', { pageTitle: 'Productos disponibles', limit: 10, sucursals });
     },
 
+    reclassView : async (req, res) => {
+        let sucursals = [
+            { id: 1, name: 'Matriz' }
+        ]
+        let classifications = await ProductClassification.findAll({ attributes: ['id', 'name'] });
+        res.render('Inventory/Product/reclass', { pageTitle: 'Reclasificacion de Productos', limit: 10, classifications, sucursals });
+    },
+
+    changeClass: async (req, res) => {
+        let data = req.body;
+        let product = await Product.findByPk(data.product);
+        if (product) {
+            product.classification = data.classification;
+            await product.save();
+            return res.json({ status: 'success', message: 'Clasificación actualizada' });
+        }
+
+        return res.json({ status: 'error', message: 'Producto no encontrado' });
+    },
+
     productInStock: async (req, res) => {
         let search = req.query.search;
         let sucursal = req.query.sucursal;
@@ -2786,6 +2806,7 @@ const StockController = {
                     name: prod.name,
                     price: prod.base_price,
                     major: prod.major_price,
+                    classification: prod.classification,
                     image: prod.image !== null ? (prod.image.includes('http') ? prod.image : `/upload/images/${prod.image}`) : '/upload/images/image-not-found.png',
                 } : {
                     id: prod.id,
@@ -2796,6 +2817,7 @@ const StockController = {
                     stocks: stocks[prod.id].stock,
                     name: prod.name,
                     price: prod.base_price,
+                    classification: prod.classification,
                     major: prod.major_price,
                     image: prod.image !== null ? (prod.image.includes('http') ? prod.image : `/upload/images/${prod.image}`) : '/upload/images/image-not-found.png',
                 };

@@ -69,6 +69,7 @@ router.get('/product/out/:id(\\d+)', StockController.out);
 router.post('/product/out/:id(\\d+)', StockController.SaveOut);
 router.get('/product/viewstock', StockController.viewInStock);
 router.get('/product/setSpecialLocations', StockController.specialSetLocationsView);
+router.get('/product/reclass', StockController.reclassView);
 router.get('/product/stock', StockController.productInStock);
 router.get('/product/divide', StockController.divideProductView);
 router.post('/product/divide', StockController.divideProduct);
@@ -98,6 +99,7 @@ router.get('/product/archive/:id(\\d+)', ProductController.archive);
 // router.post('/product/updateClassification', ProductController.corregirClassificacion);
 router.get('/product/locations', StockController.getLocations);
 router.post('/product/locations', StockController.addLocation);
+router.post('/product/reclass', StockController.changeClass);
 router.put('/product/locations', StockController.deleteLocation);
 
 
