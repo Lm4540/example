@@ -4,13 +4,13 @@ const FinancialController = require('../Financial/Controllers/FinancialControlle
 const Auth = require('../System/Middleware/Auth');
 
 // Home page route.
-router.get("/", FinancialController.main);
-router.get('/payables', FinancialController.listPayableAccounts);
-router.get('/providers', FinancialController.listProviders);
-router.get('/history', FinancialController.getPaidAccountsHistory);
-router.get('/provider/:id', FinancialController.getProviderHistory);
-router.get('/account/:id', FinancialController.getAccountDetail);
-router.get('/received-payments', FinancialController.getPaymentReceivedReport);
+router.get("/", (req, res, next) => Auth.HasPermission(req, res, next, ['admin_payable_accounts']), FinancialController.main);
+router.get('/payables',  (req, res, next) => Auth.HasPermission(req, res, next, ['admin_payable_accounts']),FinancialController.listPayableAccounts);
+router.get('/providers',  (req, res, next) => Auth.HasPermission(req, res, next, ['admin_payable_accounts']),FinancialController.listProviders);
+router.get('/history',  (req, res, next) => Auth.HasPermission(req, res, next, ['admin_payable_accounts']), FinancialController.getPaidAccountsHistory);
+router.get('/provider/:id', (req, res, next) => Auth.HasPermission(req, res, next, ['admin_payable_accounts']), FinancialController.getProviderHistory);
+router.get('/account/:id', (req, res, next) => Auth.HasPermission(req, res, next, ['admin_payable_accounts']), FinancialController.getAccountDetail);
+router.get('/received-payments', (req, res, next) => Auth.HasPermission(req, res, next, ['admin_payable_accounts']), FinancialController.getPaymentReceivedReport);
 
 // --- RUTAS DE API (JSON) ---
 router.get('/api/pending-accounts/:providerId', FinancialController.getPendingByProvider);

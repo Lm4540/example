@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Finanzas personales</title>
+  <style>
+    :root {
+      --bg: #EFF2F5;
+      --sf: #fff;
+      --ink: #1B2A41;
+      --mut: #5d6b7c;
+      --ln: #D5DCE4;
+      --ac: #0E7C66;
+      --bad: #B3261E;
+      --warn: #9A6700;
+      --r: 10px
+    }
+
+    @media(prefers-color-scheme:dark) {
+      :root {
+        --bg: #10161e;
+        --sf: #18212c;
+        --ink: #e6ebf1;
+        --mut: #9aa7b6;
+        --ln: #2a3645;
+        --ac: #34c4a4;
+        --bad: #ff8a80;
+        --warn: #f2c14e
+      }
+    }
+
+    * {
+      box-sizing: border-box
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-variant-numeric: tabular-nums
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 16px;
+      flex-wrap: wrap
+    }
+
+    h1 {
+      font-size: 1.25rem;
+      margin: 0;
+      font-weight: 650
+    }
+
+    h2 {
+      font-size: 1.05rem;
+      margin: 0 0 10px;
+      font-weight: 650
+    }
+
+    h3 {
+      margin: 0;
+      font-size: .95rem
+    }
+
+    nav {
+      display: flex;
+      gap: 4px;
+      overflow-x: auto;
+      padding: 0 12px;
+      border-bottom: 1px solid var(--ln)
+    }
+
+    nav button {
+      border: 0;
+      background: none;
+      color: var(--mut);
+      padding: 10px 12px;
+      font: inherit;
+      cursor: pointer;
+      border-bottom: 3px solid transparent;
+      white-space: nowrap
+    }
+
+    nav button.on {
+      color: var(--ink);
+      border-color: var(--ac);
+      font-weight: 600
+    }
+
+    nav em {
+      font-style: normal;
+      background: var(--bad);
+      color: #fff;
+      border-radius: 9px;
+      padding: 0 6px;
+      font-size: .75rem;
+      margin-left: 4px
+    }
+
+    main {
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 16px;
+      display: grid;
+      gap: 16px
+    }
+
+    .card {
+      background: var(--sf);
+      border: 1px solid var(--ln);
+      border-radius: var(--r);
+      padding: 16px
+    }
+
+    .g {
+      display: grid;
+      gap: 12px;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr))
+    }
+
+    .k small {
+      display: block;
+      color: var(--mut)
+    }
+
+    .k b {
+      font-size: 1.3rem
+    }
+
+    .ok {
+      color: var(--ac)
+    }
+
+    .no {
+      color: var(--bad)
+    }
+
+    .mut {
+      color: var(--mut)
+    }
+
+    .sm {
+      font-size: .85rem
+    }
+
+    form {
+      display: grid;
+      gap: 10px;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      align-items: end
+    }
+
+    label {
+      display: grid;
+      gap: 3px;
+      font-size: .85rem;
+      color: var(--mut)
+    }
+
+    input,
+    select {
+      font: inherit;
+      padding: 8px;
+      border: 1px solid var(--ln);
+      border-radius: 8px;
+      background: var(--bg);
+      color: var(--ink);
+      min-width: 0
+    }
+
+    button {
+      font: inherit
+    }
+
+    .b {
+      background: var(--ac);
+      color: #fff;
+      border: 0;
+      border-radius: 8px;
+      padding: 9px 14px;
+      cursor: pointer;
+      font-weight: 600
+    }
+
+    .b.s {
+      background: none;
+      color: var(--ink);
+      border: 1px solid var(--ln);
+      padding: 5px 10px;
+      font-weight: 500
+    }
+
+    .x {
+      background: none;
+      border: 0;
+      color: var(--mut);
+      font-size: 1.2rem;
+      cursor: pointer;
+      padding: 0 6px
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--ac);
+      outline-offset: 2px
+    }
+
+    .bar {
+      display: flex;
+      height: 34px;
+      border-radius: 8px;
+      overflow: hidden;
+      background: var(--ln)
+    }
+
+    .bar i {
+      min-width: 0
+    }
+
+    .lg {
+      list-style: none;
+      margin: 10px 0 0;
+      padding: 0;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 16px
+    }
+
+    .lg b {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      margin-right: 6px
+    }
+
+    .pb {
+      height: 8px;
+      background: var(--ln);
+      border-radius: 4px;
+      overflow: hidden;
+      margin: 6px 0
+    }
+
+    .pb i {
+      display: block;
+      height: 100%;
+      background: var(--ac)
+    }
+
+    .pb i.w {
+      background: var(--bad)
+    }
+
+    .row {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: center;
+      padding: 9px 0;
+      border-top: 1px solid var(--ln)
+    }
+
+    .row:first-of-type {
+      border-top: 0
+    }
+
+    .row>div:first-child {
+      min-width: 0
+    }
+
+    .act {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      flex-shrink: 0
+    }
+
+    .al {
+      padding: 9px 12px;
+      border-radius: 8px;
+      background: color-mix(in srgb, var(--warn) 14%, transparent);
+      border-left: 4px solid var(--warn);
+      margin-bottom: 6px
+    }
+
+    .al.bad {
+      background: color-mix(in srgb, var(--bad) 12%, transparent);
+      border-color: var(--bad)
+    }
+
+    .tw {
+      overflow-x: auto
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse
+    }
+
+    th,
+    td {
+      padding: 8px;
+      text-align: right;
+      border-top: 1px solid var(--ln)
+    }
+
+    th:first-child,
+    td:first-child {
+      text-align: left
+    }
+
+    th {
+      font-weight: 600;
+      color: var(--mut);
+      font-size: .85rem;
+      border: 0
+    }
+
+    .e {
+      color: var(--mut);
+      padding: 8px 0
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <h1>Finanzas personales</h1><input type="month" id="mes" aria-label="Mes">
+  </header>
+  <nav id="nav"></nav>
+  <main id="app"></main>
+  <script>
+    const KEY = 'finanzas_v1',
+      FN = {
+        gar: 'Garantías con clientes',
+        emer: 'Emergencia',
+        aho: 'Ahorro'
+      };
+    const def = {
+      cfg: {
+        sueldo: 0,
+        pEmer: 5,
+        pAho: 5,
+        capGar: 1000,
+        metaEmer: 0,
+        metaAho: 0
+      },
+      budget: [],
+      gastos: [],
+      ingresos: [],
+      deudas: [],
+      pagos: [],
+      cobros: [],
+      metas: [],
+      recs: [],
+      fondos: {
+        gar: 0,
+        emer: 0,
+        aho: 0
+      },
+      mov: [],
+      aplicado: {}
+    };
+    let S;
+    try {
+      S = Object.assign({}, def, JSON.parse(localStorage.getItem(KEY) || '{}'));
+      S.cfg = Object.assign({}, def.cfg, S.cfg);
+      S.fondos = Object.assign({}, def.fondos, S.fondos)
+    } catch (e) {
+      S = structuredClone(def)
+    }
+    const save = () => {
+      try {
+        localStorage.setItem(KEY, JSON.stringify(S))
+      } catch (e) {}
+    };
+    const $ = s => document.querySelector(s),
+      esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+      } [c]));
+    const m$ = n => '$' + (+n || 0).toLocaleString('en-US', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    });
+    const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    const iso = d => new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+    const hoy = () => iso(new Date());
+    let M = hoy().slice(0, 7),
+      T = 'resumen';
+    const inM = x => x.fecha.startsWith(M),
+      sum = (a, f) => a.reduce((s, x) => s + f(x), 0);
+    const dias = f => Math.round((new Date(f + 'T00:00') - new Date(hoy() + 'T00:00')) / 864e5);
+    const fm = n => {
+      const d = new Date();
+      d.setMonth(d.getMonth() + Math.ceil(n));
+      return d.toLocaleDateString('es', {
+        month: 'long',
+        year: 'numeric'
+      })
+    };
+    const nMeses = (b, p, r) => {
+      if (b <= 0) return 0;
+      if (p <= 0) return null;
+      const i = r / 1200;
+      if (!i) return b / p;
+      if (p <= b * i) return null;
+      return -Math.log(1 - b * i / p) / Math.log(1 + i)
+    };
+    const pd = n => n == null ? 'Sin predicción: la cuota no cubre intereses o falta aporte mensual' : n == 0 ? 'Completado' : `≈ ${Math.ceil(n)} meses · ${fm(n)}`;
+    const pb = (v, t, w) => `<div class="pb"><i class="${w?'w':''}" style="width:${t>0?Math.min(100,v/t*100):0}%"></i></div>`;
+    const X = (k, id) => `<button class="x" data-c="del" data-k="${k}" data-id="${id}" aria-label="Eliminar">×</button>`;
+    const f = (l, n, t = 'text', x = '') => `<label>${l}<input name="${n}" type="${t}" ${t=='number'?'step="any" min="0"':''} ${x}></label>`;
+    const nextDue = d => {
+      const n = new Date(),
+        L = y => new Date(y.getFullYear(), y.getMonth() + 1, 0).getDate();
+      let t = new Date(n.getFullYear(), n.getMonth(), Math.min(d, L(n)));
+      if (iso(t) < hoy()) {
+        const q = new Date(n.getFullYear(), n.getMonth() + 1, 1);
+        t = new Date(q.getFullYear(), q.getMonth(), Math.min(d, L(q)))
+      }
+      return iso(t)
+    };
+
+    function fondo(k, m, nota, ref) {
+      S.fondos[k] = (S.fondos[k] || 0) + m;
+      S.mov.unshift({
+        id: uid(),
+        fecha: hoy(),
+        fondo: k,
+        monto: m,
+        nota,
+        ref
+      })
+    }
+
+    function ingreso(tipo, monto, desc, fecha) {
+      const id = uid();
+      S.ingresos.push({
+        id,
+        fecha: fecha || hoy(),
+        tipo,
+        monto,
+        desc
+      });
+      if (tipo != 'sueldo') {
+        const g = Math.min(monto, Math.max(0, S.cfg.capGar - S.fondos.gar));
+        if (g > 0) fondo('gar', g, 'Extra: ' + desc, id);
+        if (monto - g > 0) fondo('aho', monto - g, 'Extra (garantías completo): ' + desc, id)
+      }
+    }
+
+    function plan() {
+      const est = sum(S.ingresos.filter(i => i.tipo == 'sueldo' && inM(i)), i => i.monto),
+        sueldo = est || +S.cfg.sueldo || 0;
+      const deu = sum(S.deudas.filter(d => d.saldo > 0), d => Math.min(d.cuota, d.saldo)),
+        pre = sum(S.budget, b => b.monto);
+      let r = Math.max(0, sueldo - deu);
+      const p = Math.min(r, pre);
+      r -= p;
+      const emer = Math.min(r, sueldo * S.cfg.pEmer / 100);
+      r -= emer;
+      const aho = Math.min(r, sueldo * S.cfg.pAho / 100);
+      r -= aho;
+      return {
+        sueldo,
+        est: !!est,
+        deu: Math.min(deu, sueldo),
+        pre: p,
+        emer,
+        aho,
+        libre: r,
+        falta: Math.max(0, deu + pre - sueldo)
+      }
+    }
+
+    function alertas() {
+      const a = [],
+        t = (x, l, b) => a.push({
+          x,
+          b
+        });
+      S.recs.forEach(r => {
+        const d = dias(r.fecha);
+        if (d <= 3) t(`${r.texto} — ${d<0?'vencido hace '+-d+' d':d==0?'hoy':'en '+d+' d'}`, 0, d < 0)
+      });
+      S.deudas.filter(d => d.saldo > 0 && d.dia).forEach(d => {
+        const n = dias(nextDue(d.dia));
+        if (n <= 3) t(`Pago de ${d.nombre} (${m$(d.cuota)}) — ${n==0?'hoy':'en '+n+' d'}`)
+      });
+      S.cobros.filter(c => !c.cobrado && c.vence && dias(c.vence) <= 3).forEach(c => {
+        const n = dias(c.vence);
+        t(`Cobrar a ${c.cliente} (${m$(c.monto)}) — ${n<0?'vencido hace '+-n+' d':n==0?'hoy':'en '+n+' d'}`, 0, n < 0)
+      });
+      return a
+    }
+    const V = {};
+    V.resumen = () => {
+      const p = plan(),
+        al = alertas(),
+        ing = sum(S.ingresos.filter(inM), i => i.monto),
+        gas = sum(S.gastos.filter(inM), g => g.monto) + sum(S.pagos.filter(inM), g => g.monto);
+      const seg = [
+        ['Deudas', p.deu, '#1B2A41'],
+        ['Presupuesto', p.pre, '#5B7C99'],
+        ['Emergencia', p.emer, '#E0A100'],
+        ['Ahorro', p.aho, '#0E7C66'],
+        ['Libre', p.libre, '#B8C4CF']
+      ];
+      const top = S.deudas.filter(d => d.saldo > 0).sort((a, b) => b.tasa - a.tasa)[0];
+      return `${al.length?`<div>${al.map(a=>`<div class="al ${a.b?'bad':''}">${esc(a.x)}</div>`).join('')}</div>`:''}
+<section class="card"><h2>Distribución del sueldo</h2>${p.sueldo?`<p class="mut sm">Base: ${m$(p.sueldo)} ${p.est?'(sueldo registrado)':'(sueldo estimado, configúralo en Ajustes)'}. Orden: deudas → presupuesto → emergencia → ahorro.</p>
+<div class="bar">${seg.map(s=>`<i style="flex:${s[1]};background:${s[2]}"></i>`).join('')}</div><ul class="lg">${seg.map(s=>`<li><b style="background:${s[2]}"></b>${s[0]} <span class="mut">${m$(s[1])}</span></li>`).join('')}</ul>
+${p.falta?`<p class="no">Déficit planeado: faltan ${m$(p.falta)} para cubrir deudas y presupuesto.</p>`:''}
+${p.libre>0&&top?`<p class="sm">Sobrante libre: considera abonarlo a <b>${esc(top.nombre)}</b> (mayor interés, ${top.tasa}%) antes de ahorrar más.</p>`:''}
+<button class="b" data-c="aplicar" ${S.aplicado[M]?'disabled':''}>${S.aplicado[M]?'Distribución aplicada este mes':'Aplicar a fondos'}</button>`:'<p class="e">Registra tu sueldo en Ingresos o define un sueldo estimado en Ajustes.</p>'}</section>
+<section class="g">${[['Ingresos del mes',m$(ing)],['Gastos y pagos del mes',m$(gas)],['Flujo del mes',`<span class="${ing-gas<0?'no':'ok'}">${m$(ing-gas)}</span>`],['Deuda total',m$(sum(S.deudas,d=>d.saldo))],['Por cobrar',m$(sum(S.cobros.filter(c=>!c.cobrado),c=>c.monto))],['Fondos',m$(sum(Object.values(S.fondos),x=>x))]].map(k=>`<div class="card k"><small>${k[0]}</small><b>${k[1]}</b></div>`).join('')}</section>`
+    };
+    V.presupuesto = () => {
+      const gs = S.gastos.filter(inM),
+        real = id => sum(gs.filter(g => g.partida == id), g => g.monto),
+        tp = sum(S.budget, b => b.monto),
+        tr = sum(gs, g => g.monto),
+        sin = sum(gs.filter(g => !S.budget.some(b => b.id == g.partida)), g => g.monto);
+      const d = n => `<td class="${n<0?'no':'ok'}">${n<0?'Déficit ':'Superávit '}${m$(Math.abs(n))}</td>`;
+      return `<section class="card"><h2>Gastos presupuestados (mensual)</h2><form data-a="partida">${f('Partida','nombre','text','required')}${f('Monto mensual','monto','number','required')}<button class="b">Agregar partida</button></form></section>
+<section class="card"><h2>Presupuesto vs. real · ${M}</h2>${S.budget.length||sin?`<div class="tw"><table><tr><th>Partida</th><th>Presupuesto</th><th>Real</th><th>Diferencia</th></tr>
+${S.budget.map(b=>`<tr><td>${esc(b.nombre)} ${X('budget',b.id)}</td><td>${m$(b.monto)}</td><td>${m$(real(b.id))}</td>${d(b.monto-real(b.id))}</tr>`).join('')}
+${sin?`<tr><td>No presupuestado</td><td>—</td><td>${m$(sin)}</td>${d(-sin)}</tr>`:''}
+<tr><th>Total</th><th>${m$(tp)}</th><th>${m$(tr)}</th><td class="${tp-tr<0?'no':'ok'}"><b>${tp-tr<0?'Déficit ':'Superávit '}${m$(Math.abs(tp-tr))}</b></td></tr></table></div>${pb(tr,tp,tr>tp)}`:'<p class="e">Agrega tus partidas mensuales (renta, servicios, comida…).</p>'}</section>
+<section class="card"><h2>Registrar gasto</h2><form data-a="gasto">${f('Fecha','fecha','date',`value="${hoy()}" required`)}${f('Descripción','desc','text','required')}${f('Monto','monto','number','required')}<label>Partida<select name="partida"><option value="">No presupuestado</option>${S.budget.map(b=>`<option value="${b.id}">${esc(b.nombre)}</option>`).join('')}</select></label><button class="b">Registrar</button></form>
+${gs.sort((a,b)=>b.fecha.localeCompare(a.fecha)).map(g=>`<div class="row"><div>${esc(g.desc)}<div class="mut sm">${g.fecha} · ${esc((S.budget.find(b=>b.id==g.partida)||{}).nombre||'No presupuestado')}</div></div><div class="act">${m$(g.monto)}${X('gastos',g.id)}</div></div>`).join('')||'<p class="e">Sin gastos este mes.</p>'}</section>`
+    };
+    V.ingresos = () => {
+      const l = S.ingresos.filter(inM).sort((a, b) => b.fecha.localeCompare(a.fecha));
+      return `<section class="card"><h2>Registrar ingreso</h2><form data-a="ingreso"><label>Tipo<select name="tipo"><option value="sueldo">Sueldo</option><option value="extra">Ingreso extra</option></select></label>${f('Monto','monto','number','required')}${f('Descripción','desc')}${f('Fecha','fecha','date',`value="${hoy()}" required`)}<button class="b">Registrar</button></form>
+<p class="mut sm">Todo ingreso extra va al fondo de garantías hasta ${m$(S.cfg.capGar)} (llevas ${m$(S.fondos.gar)}). Al llegar al tope, va al ahorro.</p></section>
+<section class="card"><h2>Ingresos de ${M}</h2>${l.map(i=>`<div class="row"><div>${esc(i.desc||(i.tipo=='sueldo'?'Sueldo':i.tipo))}<div class="mut sm">${i.fecha} · ${i.tipo}</div></div><div class="act">${m$(i.monto)}${X('ingresos',i.id)}</div></div>`).join('')||'<p class="e">Sin ingresos este mes.</p>'}</section>`
+    };
+    V.deudas = () => {
+      const l = [...S.deudas].sort((a, b) => b.tasa - a.tasa),
+        ns = l.map(d => nMeses(d.saldo, d.cuota, d.tasa));
+      return `<section class="card"><h2>Nueva deuda</h2><form data-a="deuda">${f('Nombre','nombre','text','required')}${f('Saldo actual','saldo','number','required')}${f('Tasa anual %','tasa','number')}${f('Cuota mensual','cuota','number','required')}${f('Día de pago (1-31)','dia','number','min="1" max="31" step="1"')}<button class="b">Agregar</button></form></section>
+<section class="card"><h2>Deudas · total ${m$(sum(S.deudas,d=>d.saldo))}</h2><p class="mut sm">Orden sugerido: mayor interés primero.${l.length&&ns.every(n=>n!=null)?` Libre de deudas: ${fm(Math.max(0,...ns))}.`:''}</p>
+${l.map((d,i)=>`<div class="row"><div><h3>${esc(d.nombre)}</h3><div class="sm">${m$(d.saldo)} · ${d.tasa}% anual · cuota ${m$(d.cuota)}${d.dia?` · día ${d.dia}`:''}</div><div class="sm ${ns[i]==null?'no':'mut'}">${pd(ns[i])}${ns[i]&&d.cuota?` · intereses ≈ ${m$(Math.max(0,ns[i]*d.cuota-d.saldo))}`:''}</div></div><div class="act">${d.saldo>0?`<button class="b s" data-c="pagar" data-id="${d.id}">Pagar</button>`:'<span class="ok">Pagada</span>'}${X('deudas',d.id)}</div></div>`).join('')||'<p class="e">Sin deudas registradas.</p>'}</section>`
+    };
+    V.cobrar = () => {
+      const l = [...S.cobros].sort((a, b) => (a.cobrado ? 1 : 0) - (b.cobrado ? 1 : 0) || (a.vence || '9').localeCompare(b.vence || '9'));
+      return `<section class="card"><h2>Nueva cuenta por cobrar</h2><form data-a="cobro">${f('Cliente / deudor','cliente','text','required')}${f('Concepto','concepto')}${f('Monto','monto','number','required')}${f('Vence','vence','date')}<button class="b">Agregar</button></form></section>
+<section class="card"><h2>Por cobrar · ${m$(sum(S.cobros.filter(c=>!c.cobrado),c=>c.monto))}</h2>${l.map(c=>{const v=!c.cobrado&&c.vence&&dias(c.vence)<0;return`<div class="row"><div><h3>${esc(c.cliente)}</h3><div class="sm ${v?'no':'mut'}">${esc(c.concepto)} ${c.cobrado?'· cobrado '+c.cobrado:c.vence?'· vence '+c.vence+(v?' (vencido)':''):''}</div></div><div class="act">${m$(c.monto)}${c.cobrado?'':`<button class="b s" data-c="cobrar" data-id="${c.id}">Cobrado</button>`}${X('cobros',c.id)}</div></div>`}).join('')||'<p class="e">Nadie te debe por ahora.</p>'}</section>`
+    };
+    V.fondos = () => {
+      const p = plan(),
+        c = S.cfg,
+        F = [
+          ['gar', c.capGar, 0],
+          ['emer', c.metaEmer, p.emer],
+          ['aho', c.metaAho, p.aho]
+        ];
+      return `<section class="g">${F.map(([k,t,m])=>`<div class="card"><small class="mut">${FN[k]}</small><div><b style="font-size:1.3rem">${m$(S.fondos[k])}</b></div>${t?`${pb(S.fondos[k],t)}<div class="sm mut">Meta ${m$(t)}</div><div class="sm">${S.fondos[k]>=t?'<span class="ok">Meta lograda</span>':k=='gar'?'Se llena con ingresos extra':pd(m>0?(t-S.fondos[k])/m:null)}</div>`:'<div class="sm mut">Define la meta en Ajustes</div>'}</div>`).join('')}</section>
+<section class="card"><h2>Movimiento manual</h2><form data-a="mov"><label>Fondo<select name="fondo">${Object.entries(FN).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></label><label>Tipo<select name="t"><option value="1">Aporte</option><option value="-1">Retiro</option></select></label>${f('Monto','monto','number','required')}${f('Nota','nota')}<button class="b">Registrar</button></form>
+${S.mov.slice(0,8).map(m=>`<div class="row"><div>${FN[m.fondo]}<div class="mut sm">${m.fecha} · ${esc(m.nota||'')}</div></div><div class="${m.monto<0?'no':'ok'}">${m$(m.monto)}</div></div>`).join('')}</section>
+<section class="card"><h2>Metas de ahorro</h2><form data-a="meta">${f('Meta','nombre','text','required')}${f('Monto objetivo','meta','number','required')}${f('Ahorrado','actual','number')}${f('Aporte mensual','mensual','number','required')}<button class="b">Agregar</button></form>
+${S.metas.map(m=>`<div class="row"><div><h3>${esc(m.nombre)}</h3>${pb(m.actual,m.meta)}<div class="sm mut">${m$(m.actual)} de ${m$(m.meta)} · ${m.actual>=m.meta?'<span class="ok">Lograda</span>':pd(m.mensual>0?(m.meta-m.actual)/m.mensual:null)}</div></div><div class="act"><button class="b s" data-c="aportar" data-id="${m.id}">Aportar</button>${X('metas',m.id)}</div></div>`).join('')||'<p class="e">Crea una meta (viaje, equipo, enganche…).</p>'}</section>`
+    };
+    V.avisos = () => {
+      const al = alertas();
+      return `<section class="card"><h2>Próximos avisos</h2>${al.map(a=>`<div class="al ${a.b?'bad':''}">${esc(a.x)}</div>`).join('')||'<p class="e">Nada urgente en los próximos 3 días.</p>'}<p class="mut sm">Incluye pagos de deudas (día de pago) y cuentas por cobrar próximas.</p></section>
+<section class="card"><h2>Nuevo recordatorio</h2><form data-a="rec">${f('Texto','texto','text','required')}${f('Fecha','fecha','date',`value="${hoy()}" required`)}<label>Repetir<select name="rep"><option value="">No</option><option value="1">Cada mes</option></select></label><button class="b">Crear</button></form>
+${[...S.recs].sort((a,b)=>a.fecha.localeCompare(b.fecha)).map(r=>`<div class="row"><div>${esc(r.texto)}<div class="sm ${dias(r.fecha)<0?'no':'mut'}">${r.fecha}${r.rep?' · mensual':''}</div></div><div class="act"><button class="b s" data-c="hecho" data-id="${r.id}">Hecho</button>${X('recs',r.id)}</div></div>`).join('')}</section>`
+    };
+    V.ajustes = () => {
+      const c = S.cfg,
+        v = n => `value="${c[n]}"`;
+      return `<section class="card"><h2>Ajustes</h2><form data-a="cfg">${f('Sueldo mensual estimado','sueldo','number',v('sueldo'))}${f('% sueldo a emergencia','pEmer','number',v('pEmer'))}${f('% sueldo a ahorro','pAho','number',v('pAho'))}${f('Tope fondo de garantías','capGar','number',v('capGar'))}${f('Meta fondo de emergencia','metaEmer','number',v('metaEmer'))}${f('Meta ahorro','metaAho','number',v('metaAho'))}<button class="b">Guardar</button></form></section>
+<section class="card"><h2>Datos</h2><p class="mut sm">Se guardan en este navegador (localStorage). Haz respaldos con frecuencia.</p><div class="act" style="flex-wrap:wrap"><button class="b s" data-c="exp">Exportar respaldo</button><label class="b s" style="color:var(--ink)">Importar respaldo<input type="file" id="imp" accept=".json" hidden></label><button class="b s" data-c="reset" style="color:var(--bad)">Borrar todo</button></div></section>`
+    };
+    const N = x => +x || 0,
+      A = {
+        partida: d => S.budget.push({
+          id: uid(),
+          nombre: d.nombre,
+          monto: N(d.monto)
+        }),
+        gasto: d => S.gastos.push({
+          id: uid(),
+          fecha: d.fecha,
+          desc: d.desc,
+          monto: N(d.monto),
+          partida: d.partida
+        }),
+        ingreso: d => ingreso(d.tipo, N(d.monto), d.desc || (d.tipo == 'sueldo' ? 'Sueldo' : 'Ingreso extra'), d.fecha),
+        deuda: d => S.deudas.push({
+          id: uid(),
+          nombre: d.nombre,
+          saldo: N(d.saldo),
+          tasa: N(d.tasa),
+          cuota: N(d.cuota),
+          dia: N(d.dia)
+        }),
+        cobro: d => S.cobros.push({
+          id: uid(),
+          cliente: d.cliente,
+          concepto: d.concepto,
+          monto: N(d.monto),
+          vence: d.vence
+        }),
+        mov: d => {
+          const m = N(d.monto) * d.t;
+          if (m) fondo(d.fondo, m, d.nota || 'Manual')
+        },
+        meta: d => S.metas.push({
+          id: uid(),
+          nombre: d.nombre,
+          meta: N(d.meta),
+          actual: N(d.actual),
+          mensual: N(d.mensual)
+        }),
+        rec: d => S.recs.push({
+          id: uid(),
+          texto: d.texto,
+          fecha: d.fecha,
+          rep: !!d.rep
+        }),
+        cfg: d => {
+          for (const k in d) S.cfg[k] = N(d[k])
+        }
+      };
+    const ask = (t, v) => {
+      const x = parseFloat(prompt(t, v || ''));
+      return x > 0 ? x : 0
+    };
+    const C = {
+      del: (id, k) => {
+        if (k == 'ingresos') {
+          S.mov.filter(m => m.ref == id).forEach(m => S.fondos[m.fondo] -= m.monto);
+          S.mov = S.mov.filter(m => m.ref != id)
+        }
+        S[k] = S[k].filter(x => x.id != id)
+      },
+      aplicar: () => {
+        const p = plan();
+        if (S.aplicado[M]) return;
+        if (p.emer > 0) fondo('emer', p.emer, 'Distribución sueldo ' + M);
+        if (p.aho > 0) fondo('aho', p.aho, 'Distribución sueldo ' + M);
+        S.aplicado[M] = 1
+      },
+      pagar: id => {
+        const d = S.deudas.find(x => x.id == id),
+          m = ask('Monto del pago a ' + d.nombre, d.cuota);
+        if (m) {
+          const q = Math.min(m, d.saldo);
+          d.saldo -= q;
+          S.pagos.push({
+            id: uid(),
+            fecha: hoy(),
+            deudaId: id,
+            monto: q
+          })
+        }
+      },
+      cobrar: id => {
+        const c = S.cobros.find(x => x.id == id);
+        c.cobrado = hoy();
+        ingreso('cobro', c.monto, 'Cobro: ' + c.cliente)
+      },
+      aportar: id => {
+        const m = S.metas.find(x => x.id == id),
+          a = ask('Aporte a ' + m.nombre, m.mensual);
+        if (a) m.actual += a
+      },
+      hecho: id => {
+        const r = S.recs.find(x => x.id == id);
+        if (r.rep) {
+          const d = new Date(r.fecha + 'T00:00');
+          d.setMonth(d.getMonth() + 1);
+          r.fecha = iso(d)
+        } else S.recs = S.recs.filter(x => x.id != id)
+      },
+      exp: () => {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([JSON.stringify(S)], {
+          type: 'application/json'
+        }));
+        a.download = 'finanzas-' + hoy() + '.json';
+        a.click()
+      },
+      reset: () => {
+        if (confirm('¿Borrar todos los datos? No se puede deshacer.')) S = structuredClone(def)
+      }
+    };
+    const TABS = [
+      ['resumen', 'Resumen'],
+      ['presupuesto', 'Presupuesto'],
+      ['ingresos', 'Ingresos'],
+      ['deudas', 'Deudas'],
+      ['cobrar', 'Por cobrar'],
+      ['fondos', 'Fondos y metas'],
+      ['avisos', 'Avisos'],
+      ['ajustes', 'Ajustes']
+    ];
+
+    function render() {
+      $('#mes').value = M;
+      const n = alertas().length;
+      $('#nav').innerHTML = TABS.map(([k, l]) => `<button class="${k==T?'on':''}" data-t="${k}">${l}${k=='avisos'&&n?`<em>${n}</em>`:''}</button>`).join('');
+      $('#app').innerHTML = V[T]()
+    }
+    document.addEventListener('submit', e => {
+      e.preventDefault();
+      const fm = e.target;
+      A[fm.dataset.a](Object.fromEntries(new FormData(fm)));
+      save();
+      render()
+    });
+    document.addEventListener('click', e => {
+      const t = e.target.closest('[data-t]');
+      if (t) {
+        T = t.dataset.t;
+        render();
+        return
+      }
+      const b = e.target.closest('[data-c]');
+      if (!b) return;
+      C[b.dataset.c](b.dataset.id, b.dataset.k);
+      save();
+      render()
+    });
+    document.addEventListener('change', e => {
+      if (e.target.id == 'mes' && e.target.value) {
+        M = e.target.value;
+        render()
+      }
+      if (e.target.id == 'imp') {
+        const r = new FileReader();
+        r.onload = () => {
+          try {
+            S = Object.assign(structuredClone(def), JSON.parse(r.result));
+            save();
+            render()
+          } catch (x) {
+            alert('Archivo inválido')
+          }
+        };
+        r.readAsText(e.target.files[0])
+      }
+    });
+    render();
+  </script>
+</body>
+
+</html>

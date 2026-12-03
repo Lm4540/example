@@ -2,99 +2,108 @@
 <html lang="es">
 
 <head>
-   <%- include('../Layouts/Head.ejs') %>
-   <style>
-      .icon-card i {
-         font-size: 4rem;
-         padding-top: 20%;
-      }
+  <%- include('../Layouts/Head.ejs') %>
+  <style>
+    .icon-card i {
+      font-size: 4rem;
+      padding-top: 20%;
+    }
 
-      .icon-card p {
-         padding-top: 60%;
-         font-weight: 550;
-         font-size: 1rem;
-         margin-bottom: 15px;
-         ;
-      }
-   </style>
+    .icon-card p {
+      padding-top: 60%;
+      font-weight: 550;
+      font-size: 1rem;
+      margin-bottom: 15px;
+      ;
+    }
+  </style>
 </head>
 
 <body class="<%= darkMode %>">
-   <%- include('../Layouts/SideBar.ejs') %>
-   <div id="main">
-      <%- include('../Layouts/NavBar.ejs') %>
-      <div class="main-content container-fluid">
-         <div class="row justify-content-center">
-            <div class="col-lg-8 col-md-10 col-12">
-               <h2 class="text-center">Utilidades</h2>
+  <%- include('../Layouts/SideBar.ejs') %>
+  <div id="main">
+    <%- include('../Layouts/NavBar.ejs') %>
+    <div class="main-content container-fluid">
+      <div class="row justify-content-center">
+        <div class="col-lg-8 col-md-10 col-12">
+          <h2 class="text-center">Utilidades</h2>
 
-               <div class="row justify-content-center">
+          <div class="row justify-content-center">
 
-                  <a class="card icon-card text-center" href="javascript:revokeSale()">
-                     <i class="fas fa-times-hexagon"></i>
-                     <p>Anular Pedido</p>
-                  </a>
+            <a class="card icon-card text-center" href="javascript:revokeSale()">
+              <i class="fas fa-times-hexagon"></i>
+              <p>Anular Pedido</p>
+            </a>
 
-                  <a class="card icon-card text-center" href="javascript:reOpenSale()">
-                     <i class="fas fa-box-open"></i>
-                     <p>Reabrir Pedido</p>
-                  </a>
-
-
-                  <a class="card icon-card text-center" href="javascript:asignar_pagos()">
-                     <i class="fas fa-box-usd"></i>
-                     <p>Asignar pagos</p>
-                  </a>
-
-                  <a class="card icon-card text-center" href="javascript:calcular_costo()">
-                     <i class="far fa-balance-scale-right"></i>
-                     <p>Re-Calcular Costo de Venta</p>
-                  </a>
+            <a class="card icon-card text-center" href="javascript:reOpenSale()">
+              <i class="fas fa-box-open"></i>
+              <p>Reabrir Pedido</p>
+            </a>
 
 
-                  <a class="card icon-card text-center" href="/user">
-                     <i class="fas fa-user-cog"></i>
-                     <p>Usuarios</p>
-                  </a>
+            <a class="card icon-card text-center" href="javascript:asignar_pagos()">
+              <i class="fas fa-box-usd"></i>
+              <p>Asignar pagos</p>
+            </a>
+
+            <a class="card icon-card text-center" href="javascript:calcular_costo()">
+              <i class="far fa-balance-scale-right"></i>
+              <p>Re-Calcular Costo de Venta</p>
+            </a>
 
 
-                  <a class="card icon-card text-center" href="/user/role">
-                     <i class="fas fa-users-cog"></i>
-                     <p>Roles</p>
-                  </a>
+            <a class="card icon-card text-center" href="/user">
+              <i class="fas fa-user-cog"></i>
+              <p>Usuarios</p>
+            </a>
 
 
-                  <a class="card icon-card text-center" href="/system/icons">
-                     <i class="fas fa-braille"></i>
-                     <p>Lista de iconos</p>
-                  </a>
-
-                  <a class="card icon-card text-center" href="/utils/reporte1">
-                     <i class="fas fa-braille"></i>
-                     <p>Reporte para Blanca</p>
-                  </a>
+            <a class="card icon-card text-center" href="/user/role">
+              <i class="fas fa-users-cog"></i>
+              <p>Roles</p>
+            </a>
 
 
-               </div>
-            </div>
-         </div>
+            <a class="card icon-card text-center" href="/system/icons">
+              <i class="fas fa-braille"></i>
+              <p>Lista de iconos</p>
+            </a>
+
+            <a class="card icon-card text-center" href="/utils/reporte1">
+              <i class="fas fa-braille"></i>
+              <p>Reporte para Blanca</p>
+            </a>
+            <% if (user.id == 1) { %>
+
+            <a class="card icon-card text-center" href="/utils/finanzas_p">
+              <i class="fas fa-badge-dollar"></i>
+              <p>Deudas Luis</p>
+            </a>
+
+            <% } %>
 
 
-         <div class="row justify-content-center">
-            <div class="col-12 col-md-8 mt-5" id="results_or_process">
 
-
-
-            </div>
-         </div>
+          </div>
+        </div>
       </div>
-      <%- include('../Layouts/Footer.ejs') %>
-   </div>
+
+
+      <div class="row justify-content-center">
+        <div class="col-12 col-md-8 mt-5" id="results_or_process">
+
+
+
+        </div>
+      </div>
+    </div>
+    <%- include('../Layouts/Footer.ejs') %>
+  </div>
 
 </body><%- include('../Layouts/Scripts.ejs') %>
 <script>
-   const calcular_costo = () => {
-      document.querySelector("#results_or_process").innerHTML = ` <div class="card">
+  const calcular_costo = () => {
+    document.querySelector("#results_or_process").innerHTML = ` <div class="card">
                 <div class="card-header">
                   <h3 class="text-center">Recalcular Costo de Venta</h3>
                 </div>
@@ -113,47 +122,47 @@
               </div>`;
 
 
-   };
-   var asignando = false;
-   const asignar_pagos = async () => {
-      if (asignando) {
-         return;
-      }
-      asignando = true;
-      
-      document.querySelector("#results_or_process").innerHTML =
-         ` <div class="text-center mt-5">
+  };
+  var asignando = false;
+  const asignar_pagos = async () => {
+    if (asignando) {
+      return;
+    }
+    asignando = true;
+
+    document.querySelector("#results_or_process").innerHTML =
+      ` <div class="text-center mt-5">
             <div class="spinner-border text-success" role="status" style="width: 150px; height: 150px;">
                <span class="visually-hidden"></span>
              </div>
              <p style="font-weight: bolder; font-size: 150%;">Procesando...</p>
          </div>`;
-      await fetch('/sales/test_taxes');
-      fetch('/sales/asignar_pagos').then(data => data.json()).then(data => {
+    await fetch('/sales/test_taxes');
+    fetch('/sales/asignar_pagos').then(data => data.json()).then(data => {
 
-         console.log(data);
+      console.log(data);
 
-         if (data.status == "success") {
-            document.querySelector("#results_or_process").innerHTML =
-               ` <div class="text-center mt-5">
+      if (data.status == "success") {
+        document.querySelector("#results_or_process").innerHTML =
+          ` <div class="text-center mt-5">
               <i class="fas fa-check-circle" style="font-size:500%; color:green"></i>
                 <p style="font-weight: bolder; font-size: 150%;" class="mt-4">Hecho</p>
             </div>`;
 
-         } else {
-            document.querySelector("#results_or_process").innerHTML =
-               ` <div class="text-center mt-5">
+      } else {
+        document.querySelector("#results_or_process").innerHTML =
+          ` <div class="text-center mt-5">
               <i class="fas fa-times-octagon" style="font-size:500%; color:red"></i>
                 <p style="font-weight: bolder; font-size: 150%;" class="mt-4">Finalizado con errores, consulte el Log de errores</p>
             </div>`;
-         }
+      }
 
 
-      });
-   }
+    });
+  }
 
-   const revokeSale = () => {
-      document.querySelector("#results_or_process").innerHTML = ` <div class="card">
+  const revokeSale = () => {
+    document.querySelector("#results_or_process").innerHTML = ` <div class="card">
                 <div class="card-header">
                   <h3 class="text-center">Proceso de Anulación y liberación de un pedido COMPLETO</h3>
                 </div>
@@ -185,23 +194,23 @@
               </div>`;
 
 
-   };
+  };
 
 
-   const revokeSaleProcces = () => {
-      let sale = Number.parseInt(document.querySelector("#order_number").value);
-      if (isNaN(sale) || sale < 1) {
-         return errorMessage("Ingrese un numero valido");
-      }
-      let reason = document.querySelector("#order_reason").value;
-      if (reason.length < 5) {
-         return errorMessage("proporcione una Justificación");
-      }
+  const revokeSaleProcces = () => {
+    let sale = Number.parseInt(document.querySelector("#order_number").value);
+    if (isNaN(sale) || sale < 1) {
+      return errorMessage("Ingrese un numero valido");
+    }
+    let reason = document.querySelector("#order_reason").value;
+    if (reason.length < 5) {
+      return errorMessage("proporcione una Justificación");
+    }
 
 
 
-      document.querySelector("#results_or_process").innerHTML =
-         ` <div class="text-center mt-5">
+    document.querySelector("#results_or_process").innerHTML =
+      ` <div class="text-center mt-5">
             <div class="spinner-border text-success" role="status" style="width: 150px; height: 150px;">
                <span class="visually-hidden"></span>
              </div>
@@ -209,43 +218,43 @@
          </div>`;
 
 
-      postData('/utils/revoke_order', {
-            sale,
-            reason
-         })
-         .then(data => {
-            if (data.status == 'success') {
-               successMessage('Pedido Anulado');
-               document.querySelector("#results_or_process").innerHTML =
-                  ` <div class="text-center mt-5">
+    postData('/utils/revoke_order', {
+        sale,
+        reason
+      })
+      .then(data => {
+        if (data.status == 'success') {
+          successMessage('Pedido Anulado');
+          document.querySelector("#results_or_process").innerHTML =
+            ` <div class="text-center mt-5">
               <i class="fas fa-check-circle" style="font-size:500%; color:green"></i>
                 <p style="font-weight: bolder; font-size: 150%;" class="mt-4">Hecho</p>
             </div>`;
-               /**Redirigir a la pagina del Proveedor*/
-               setTimeout(() => {
-                  location.href = `/sales/client/view/${data.invoice.client}`;
-               }, 1500);
+          /**Redirigir a la pagina del Proveedor*/
+          setTimeout(() => {
+            location.href = `/sales/client/view/${data.invoice.client}`;
+          }, 1500);
 
-            } else if (data.status == 'errorMessage') {
-               document.querySelector("#results_or_process").innerHTML =
-                  ` <div class="text-center mt-5">
+        } else if (data.status == 'errorMessage') {
+          document.querySelector("#results_or_process").innerHTML =
+            ` <div class="text-center mt-5">
               <i class="fas fa-times-octagon" style="font-size:500%; color:red"></i>
                 <p style="font-weight: bolder; font-size: 150%;" class="mt-4">${data.message}</p>
             </div>`;
-            } else {
-               return errorMessage('Lo sentimos, ha ocurrido un error, por favor recarga la página he inténtalo nuevamente');
-            }
-         });
+        } else {
+          return errorMessage('Lo sentimos, ha ocurrido un error, por favor recarga la página he inténtalo nuevamente');
+        }
+      });
 
 
-      //enviar el dato
+    //enviar el dato
 
-   };
+  };
 
 
-   const reOpenSale = () => {
+  const reOpenSale = () => {
 
-      document.querySelector("#results_or_process").innerHTML = ` <div class="card">
+    document.querySelector("#results_or_process").innerHTML = ` <div class="card">
                 <div class="card-header">
                   <h3 class="text-center">Reabrir un pedido cerrado</h3>
                 </div>
@@ -269,17 +278,63 @@
                 </div>
               </div>`;
 
-   };
+  };
 
-   const reOpenSaleProcces = () => {
+  const reOpenSaleProcces = () => {
 
-      let order = Number.parseInt(document.querySelector("#order_number").value);
-      if (isNaN(order) || order < 1) {
-         return errorMessage("Ingrese un numero valido");
-      }
+    let order = Number.parseInt(document.querySelector("#order_number").value);
+    if (isNaN(order) || order < 1) {
+      return errorMessage("Ingrese un numero valido");
+    }
 
+    document.querySelector("#results_or_process").innerHTML =
+      ` <div class="text-center mt-5">
+            <div class="spinner-border text-success" role="status" style="width: 150px; height: 150px;">
+               <span class="visually-hidden"></span>
+             </div>
+             <p style="font-weight: bolder; font-size: 150%;">Procesando...</p>
+         </div>`;
+
+
+    //enviar el dato
+
+    postData('/utils/open_order', {
+        order
+      })
+      .then(data => {
+        if (data.status == 'success') {
+          successMessage('Exito, redirigiendo');
+          document.querySelector("#results_or_process").innerHTML =
+            ` <div class="text-center mt-5">
+              <i class="fas fa-check-circle" style="font-size:500%; color:green"></i>
+                <p style="font-weight: bolder; font-size: 150%;" class="mt-4">Hecho</p>
+            </div>`;
+          /**Redirigir a la pagina del Proveedor*/
+          setTimeout(() => {
+            location.href = `/sales/client/view/${data.invoice.client}`;
+          }, 1500);
+
+        } else if (data.status == 'errorMessage') {
+          document.querySelector("#results_or_process").innerHTML =
+            ` <div class="text-center mt-5">
+              <i class="fas fa-times-octagon" style="font-size:500%; color:red"></i>
+                <p style="font-weight: bolder; font-size: 150%;" class="mt-4">${data.message}</p>
+            </div>`;
+        } else {
+          return errorMessage('Lo sentimos, ha ocurrido un error, por favor recarga la página he inténtalo nuevamente');
+        }
+      });
+
+  };
+
+
+  const recalcular = () => {
+    let sale_id = Number.parseInt(document.querySelector("#order_number").value);
+    if (isNaN(sale_id) || sale_id < 1) {
+      return errorMessage('Ingrese un numero');
+    } else {
       document.querySelector("#results_or_process").innerHTML =
-         ` <div class="text-center mt-5">
+        ` <div class="text-center mt-5">
             <div class="spinner-border text-success" role="status" style="width: 150px; height: 150px;">
                <span class="visually-hidden"></span>
              </div>
@@ -289,80 +344,34 @@
 
       //enviar el dato
 
-      postData('/utils/open_order', {
-            order
-         })
-         .then(data => {
-            if (data.status == 'success') {
-               successMessage('Exito, redirigiendo');
-               document.querySelector("#results_or_process").innerHTML =
-                  ` <div class="text-center mt-5">
+      postData('/utils/recalculate_cost_of_sale', {
+          sale_id
+        })
+        .then(data => {
+          if (data.status == 'success') {
+            successMessage('Costo de Venta recalculado');
+            document.querySelector("#results_or_process").innerHTML =
+              ` <div class="text-center mt-5">
               <i class="fas fa-check-circle" style="font-size:500%; color:green"></i>
                 <p style="font-weight: bolder; font-size: 150%;" class="mt-4">Hecho</p>
             </div>`;
-               /**Redirigir a la pagina del Proveedor*/
-               setTimeout(() => {
-                  location.href = `/sales/client/view/${data.invoice.client}`;
-               }, 1500);
+            /**Redirigir a la pagina del Proveedor*/
+            setTimeout(() => {
+              location.href = `/sales/client/view/${data.invoice.client}`;
+            }, 1500);
 
-            } else if (data.status == 'errorMessage') {
-               document.querySelector("#results_or_process").innerHTML =
-                  ` <div class="text-center mt-5">
+          } else if (data.status == 'errorMessage') {
+            document.querySelector("#results_or_process").innerHTML =
+              ` <div class="text-center mt-5">
               <i class="fas fa-times-octagon" style="font-size:500%; color:red"></i>
                 <p style="font-weight: bolder; font-size: 150%;" class="mt-4">${data.message}</p>
             </div>`;
-            } else {
-               return errorMessage('Lo sentimos, ha ocurrido un error, por favor recarga la página he inténtalo nuevamente');
-            }
-         });
-
-   };
-
-
-   const recalcular = () => {
-      let sale_id = Number.parseInt(document.querySelector("#order_number").value);
-      if (isNaN(sale_id) || sale_id < 1) {
-         return errorMessage('Ingrese un numero');
-      } else {
-         document.querySelector("#results_or_process").innerHTML =
-            ` <div class="text-center mt-5">
-            <div class="spinner-border text-success" role="status" style="width: 150px; height: 150px;">
-               <span class="visually-hidden"></span>
-             </div>
-             <p style="font-weight: bolder; font-size: 150%;">Procesando...</p>
-         </div>`;
-
-
-         //enviar el dato
-
-         postData('/utils/recalculate_cost_of_sale', {
-               sale_id
-            })
-            .then(data => {
-               if (data.status == 'success') {
-                  successMessage('Costo de Venta recalculado');
-                  document.querySelector("#results_or_process").innerHTML =
-                     ` <div class="text-center mt-5">
-              <i class="fas fa-check-circle" style="font-size:500%; color:green"></i>
-                <p style="font-weight: bolder; font-size: 150%;" class="mt-4">Hecho</p>
-            </div>`;
-                  /**Redirigir a la pagina del Proveedor*/
-                  setTimeout(() => {
-                     location.href = `/sales/client/view/${data.invoice.client}`;
-                  }, 1500);
-
-               } else if (data.status == 'errorMessage') {
-                  document.querySelector("#results_or_process").innerHTML =
-                     ` <div class="text-center mt-5">
-              <i class="fas fa-times-octagon" style="font-size:500%; color:red"></i>
-                <p style="font-weight: bolder; font-size: 150%;" class="mt-4">${data.message}</p>
-            </div>`;
-               } else {
-                  return errorMessage('Lo sentimos, ha ocurrido un error, por favor recarga la página he inténtalo nuevamente');
-               }
-            });
-      }
-   }
+          } else {
+            return errorMessage('Lo sentimos, ha ocurrido un error, por favor recarga la página he inténtalo nuevamente');
+          }
+        });
+    }
+  }
 </script>
 
 </html>

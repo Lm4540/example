@@ -1,445 +1,308 @@
-<html lang="en">
+<!DOCTYPE html>
+<html lang="es">
 
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <base href="<%=baseURL%>/" />
-    <title>Access Denied!</title>
-    <link rel="stylesheet" href="assets/css/bootstrap.css">
-    <link rel="stylesheet"
-        href="https://fonts.googleapis.com/css?family=Nunito:200,200i,300,300i,400,400i,600,600i,700,700i,800,800i,900,900i">
-    <link rel="shortcut icon" href="assets/images/favicon.svg" type="image/x-icon">
-    <style>
-        #error {
-
-            width: 100%;
-            background-color: #e9ecef;
-        }
-        body {
-            background-color: #e9ecef;
-            margin-top: 10rem;
-            font-family: Nunito, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji" !important;
-        }
-
-        .error {
-            color: #5a5c69;
-            font-family: Nunito, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji" !important;
-            font-size: 7rem;
-            position: relative;
-            line-height: 1;
-            width: 12.5rem
-        }
-
-        @-webkit-keyframes noise-anim {
-            0% {
-                clip: rect(49px, 9999px, 40px, 0)
-            }
-
-            5% {
-                clip: rect(75px, 9999px, 72px, 0)
-            }
-
-            10% {
-                clip: rect(97px, 9999px, 93px, 0)
-            }
-
-            15% {
-                clip: rect(15px, 9999px, 9px, 0)
-            }
-
-            20% {
-                clip: rect(14px, 9999px, 92px, 0)
-            }
-
-            25% {
-                clip: rect(18px, 9999px, 94px, 0)
-            }
-
-            30% {
-                clip: rect(17px, 9999px, 20px, 0)
-            }
-
-            35% {
-                clip: rect(71px, 9999px, 59px, 0)
-            }
-
-            40% {
-                clip: rect(42px, 9999px, 84px, 0)
-            }
-
-            45% {
-                clip: rect(56px, 9999px, 25px, 0)
-            }
-
-            50% {
-                clip: rect(46px, 9999px, 14px, 0)
-            }
-
-            55% {
-                clip: rect(47px, 9999px, 1px, 0)
-            }
-
-            60% {
-                clip: rect(64px, 9999px, 58px, 0)
-            }
-
-            65% {
-                clip: rect(89px, 9999px, 92px, 0)
-            }
-
-            70% {
-                clip: rect(56px, 9999px, 39px, 0)
-            }
-
-            75% {
-                clip: rect(80px, 9999px, 71px, 0)
-            }
-
-            80% {
-                clip: rect(8px, 9999px, 13px, 0)
-            }
-
-            85% {
-                clip: rect(66px, 9999px, 68px, 0)
-            }
-
-            90% {
-                clip: rect(68px, 9999px, 4px, 0)
-            }
-
-            95% {
-                clip: rect(56px, 9999px, 14px, 0)
-            }
-
-            100% {
-                clip: rect(28px, 9999px, 53px, 0)
-            }
-        }
-
-        @keyframes noise-anim {
-            0% {
-                clip: rect(49px, 9999px, 40px, 0)
-            }
-
-            5% {
-                clip: rect(75px, 9999px, 72px, 0)
-            }
-
-            10% {
-                clip: rect(97px, 9999px, 93px, 0)
-            }
-
-            15% {
-                clip: rect(15px, 9999px, 9px, 0)
-            }
-
-            20% {
-                clip: rect(14px, 9999px, 92px, 0)
-            }
-
-            25% {
-                clip: rect(18px, 9999px, 94px, 0)
-            }
-
-            30% {
-                clip: rect(17px, 9999px, 20px, 0)
-            }
-
-            35% {
-                clip: rect(71px, 9999px, 59px, 0)
-            }
-
-            40% {
-                clip: rect(42px, 9999px, 84px, 0)
-            }
-
-            45% {
-                clip: rect(56px, 9999px, 25px, 0)
-            }
-
-            50% {
-                clip: rect(46px, 9999px, 14px, 0)
-            }
-
-            55% {
-                clip: rect(47px, 9999px, 1px, 0)
-            }
-
-            60% {
-                clip: rect(64px, 9999px, 58px, 0)
-            }
-
-            65% {
-                clip: rect(89px, 9999px, 92px, 0)
-            }
-
-            70% {
-                clip: rect(56px, 9999px, 39px, 0)
-            }
-
-            75% {
-                clip: rect(80px, 9999px, 71px, 0)
-            }
-
-            80% {
-                clip: rect(8px, 9999px, 13px, 0)
-            }
-
-            85% {
-                clip: rect(66px, 9999px, 68px, 0)
-            }
-
-            90% {
-                clip: rect(68px, 9999px, 4px, 0)
-            }
-
-            95% {
-                clip: rect(56px, 9999px, 14px, 0)
-            }
-
-            100% {
-                clip: rect(28px, 9999px, 53px, 0)
-            }
-        }
-
-        .error:after {
-            content: attr(data-text);
-            position: absolute;
-            left: 2px;
-            text-shadow: -1px 0 #e74a3b;
-            top: 0;
-            color: #5a5c69;
-            /* background: #f8f9fc; */
-            background: transparent;
-            overflow: hidden;
-            clip: rect(0, 900px, 0, 0);
-            animation: noise-anim 2s infinite linear alternate-reverse;
-            font-family: Nunito, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji" !important;
-        }
-
-        @-webkit-keyframes noise-anim-2 {
-            0% {
-                clip: rect(16px, 9999px, 10px, 0)
-            }
-
-            5% {
-                clip: rect(22px, 9999px, 29px, 0)
-            }
-
-            10% {
-                clip: rect(6px, 9999px, 68px, 0)
-            }
-
-            15% {
-                clip: rect(85px, 9999px, 95px, 0)
-            }
-
-            20% {
-                clip: rect(65px, 9999px, 91px, 0)
-            }
-
-            25% {
-                clip: rect(93px, 9999px, 68px, 0)
-            }
-
-            30% {
-                clip: rect(10px, 9999px, 27px, 0)
-            }
-
-            35% {
-                clip: rect(37px, 9999px, 25px, 0)
-            }
-
-            40% {
-                clip: rect(12px, 9999px, 23px, 0)
-            }
-
-            45% {
-                clip: rect(40px, 9999px, 18px, 0)
-            }
-
-            50% {
-                clip: rect(19px, 9999px, 71px, 0)
-            }
-
-            55% {
-                clip: rect(2px, 9999px, 35px, 0)
-            }
-
-            60% {
-                clip: rect(16px, 9999px, 69px, 0)
-            }
-
-            65% {
-                clip: rect(8px, 9999px, 65px, 0)
-            }
-
-            70% {
-                clip: rect(30px, 9999px, 57px, 0)
-            }
-
-            75% {
-                clip: rect(14px, 9999px, 4px, 0)
-            }
-
-            80% {
-                clip: rect(39px, 9999px, 30px, 0)
-            }
-
-            85% {
-                clip: rect(22px, 9999px, 35px, 0)
-            }
-
-            90% {
-                clip: rect(58px, 9999px, 71px, 0)
-            }
-
-            95% {
-                clip: rect(34px, 9999px, 90px, 0)
-            }
-
-            100% {
-                clip: rect(67px, 9999px, 68px, 0)
-            }
-        }
-
-        @keyframes noise-anim-2 {
-            0% {
-                clip: rect(16px, 9999px, 10px, 0)
-            }
-
-            5% {
-                clip: rect(22px, 9999px, 29px, 0)
-            }
-
-            10% {
-                clip: rect(6px, 9999px, 68px, 0)
-            }
-
-            15% {
-                clip: rect(85px, 9999px, 95px, 0)
-            }
-
-            20% {
-                clip: rect(65px, 9999px, 91px, 0)
-            }
-
-            25% {
-                clip: rect(93px, 9999px, 68px, 0)
-            }
-
-            30% {
-                clip: rect(10px, 9999px, 27px, 0)
-            }
-
-            35% {
-                clip: rect(37px, 9999px, 25px, 0)
-            }
-
-            40% {
-                clip: rect(12px, 9999px, 23px, 0)
-            }
-
-            45% {
-                clip: rect(40px, 9999px, 18px, 0)
-            }
-
-            50% {
-                clip: rect(19px, 9999px, 71px, 0)
-            }
-
-            55% {
-                clip: rect(2px, 9999px, 35px, 0)
-            }
-
-            60% {
-                clip: rect(16px, 9999px, 69px, 0)
-            }
-
-            65% {
-                clip: rect(8px, 9999px, 65px, 0)
-            }
-
-            70% {
-                clip: rect(30px, 9999px, 57px, 0)
-            }
-
-            75% {
-                clip: rect(14px, 9999px, 4px, 0)
-            }
-
-            80% {
-                clip: rect(39px, 9999px, 30px, 0)
-            }
-
-            85% {
-                clip: rect(22px, 9999px, 35px, 0)
-            }
-
-            90% {
-                clip: rect(58px, 9999px, 71px, 0)
-            }
-
-            95% {
-                clip: rect(34px, 9999px, 90px, 0)
-            }
-
-            100% {
-                clip: rect(67px, 9999px, 68px, 0)
-            }
-        }
-
-        .error:before {
-            content: attr(data-text);
-            position: absolute;
-            left: -2px;
-            text-shadow: 1px 0 #4e73df;
-            top: 0;
-            color: #5a5c69;
-            background: transparent;
-            overflow: hidden;
-            clip: rect(0, 900px, 0, 0);
-            animation: noise-anim-2 3s infinite linear alternate-reverse;
-            font-family: Nunito, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji" !important;
-        }
-
-        .pt-32 {
-            margin-top: 15rem;
-        }
-
-        .error-title{
-            font-size: 50px;
-        }
-
-        .error-body{
-            font-size: 20px;;
-        }
-
-        
-    </style>
+   <meta charset="UTF-8">
+   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+   <base href="<%= baseURL %>/" />
+   <title>403 Acceso Denegado - Rivera's Group</title>
+   <link rel="shortcut icon" href="assets/images/favicon.svg" type="image/x-icon">
+   <link rel="preconnect" href="https://fonts.googleapis.com">
+   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+   <style>
+      :root {
+         --bg-body: #090c10;
+         --bg-term: #0d1117;
+         --bg-header: #161b22;
+         --border: #30363d;
+         --text-main: #c9d1d9;
+         --text-muted: #8b949e;
+         --parrot-cyan: #00f5d4;
+         --parrot-green: #39ff14;
+         --arch-blue: #1793d1;
+         --err-red: #ff3860;
+         --warn-yellow: #ffdd57;
+      }
+
+      * {
+         box-sizing: border-box;
+         margin: 0;
+         padding: 0;
+      }
+
+      body {
+         background-color: var(--bg-body);
+         background-image: radial-gradient(circle at 50% 0%, #24151a 0%, var(--bg-body) 70%);
+         color: var(--text-main);
+         font-family: 'JetBrains Mono', 'Fira Code', monospace;
+         min-height: 100vh;
+         display: flex;
+         flex-direction: column;
+         align-items: center;
+         justify-content: center;
+         padding: 2rem 1rem;
+      }
+
+      .terminal-window {
+         width: 100%;
+         max-width: 780px;
+         background: var(--bg-term);
+         border: 1px solid var(--border);
+         border-radius: 10px;
+         box-shadow: 0 20px 60px rgba(0, 0, 0, 0.75), 0 0 25px rgba(255, 56, 96, 0.12);
+         overflow: hidden;
+      }
+
+      .terminal-header {
+         background: var(--bg-header);
+         padding: 10px 16px;
+         display: flex;
+         align-items: center;
+         justify-content: space-between;
+         border-bottom: 1px solid var(--border);
+         user-select: none;
+      }
+
+      .window-controls {
+         display: flex;
+         gap: 8px;
+      }
+
+      .dot {
+         width: 12px;
+         height: 12px;
+         border-radius: 50%;
+      }
+
+      .dot.red { background: #ff5f56; }
+      .dot.yellow { background: #ffbd2e; }
+      .dot.green { background: #27c93f; }
+
+      .terminal-title {
+         font-size: 0.85rem;
+         color: var(--text-muted);
+      }
+
+      .terminal-body {
+         padding: 26px;
+         font-size: 0.95rem;
+         line-height: 1.65;
+         white-space: pre-wrap;
+         word-break: break-word;
+      }
+
+      .c-red { color: var(--err-red); font-weight: 700; }
+      .c-cyan { color: var(--parrot-cyan); }
+      .c-green { color: var(--parrot-green); }
+      .c-blue { color: var(--arch-blue); font-weight: 600; }
+      .c-yellow { color: var(--warn-yellow); }
+      .c-muted { color: var(--text-muted); }
+
+      .badge-403 {
+         background: rgba(255, 56, 96, 0.15);
+         color: var(--err-red);
+         border: 1px solid var(--err-red);
+         padding: 2px 8px;
+         border-radius: 4px;
+         font-weight: 700;
+      }
+
+      /* Caja de aviso claro para el usuario final */
+      .user-notice {
+         margin-top: 1.25rem;
+         padding: 16px 20px;
+         background: rgba(255, 221, 87, 0.06);
+         border-left: 3px solid var(--warn-yellow);
+         border-radius: 0 6px 6px 0;
+         display: none;
+         white-space: normal;
+      }
+
+      .user-notice h2 {
+         font-size: 1.1rem;
+         color: var(--warn-yellow);
+         margin-bottom: 6px;
+      }
+
+      .user-notice p {
+         font-size: 0.9rem;
+         color: var(--text-main);
+         line-height: 1.5;
+      }
+
+      .cursor {
+         display: inline-block;
+         width: 9px;
+         height: 1.1em;
+         background: var(--err-red);
+         vertical-align: text-bottom;
+         animation: blink 1s step-end infinite;
+      }
+
+      @keyframes blink {
+         50% { opacity: 0; }
+      }
+
+      .actions-bar {
+         margin-top: 1.5rem;
+         display: none;
+         gap: 12px;
+         flex-wrap: wrap;
+         white-space: normal;
+      }
+
+      .btn-action {
+         display: inline-flex;
+         align-items: center;
+         gap: 8px;
+         padding: 10px 18px;
+         border-radius: 6px;
+         font-family: inherit;
+         font-size: 0.88rem;
+         font-weight: 600;
+         text-decoration: none;
+         transition: all 0.2s ease;
+      }
+
+      .btn-primary {
+         background: rgba(0, 245, 212, 0.12);
+         color: var(--parrot-cyan);
+         border: 1px solid var(--parrot-cyan);
+      }
+
+      .btn-primary:hover {
+         background: var(--parrot-cyan);
+         color: #090c10;
+      }
+
+      .btn-secondary {
+         background: transparent;
+         color: var(--text-muted);
+         border: 1px solid var(--border);
+      }
+
+      .btn-secondary:hover {
+         border-color: var(--text-main);
+         color: var(--text-main);
+      }
+
+      .footer {
+         margin-top: 1.5rem;
+         font-size: 0.8rem;
+         color: var(--text-muted);
+      }
+   </style>
 </head>
 
 <body>
-    <div id="error">
+   <div class="terminal-window">
+      <div class="terminal-header">
+         <div class="window-controls">
+            <span class="dot red"></span>
+            <span class="dot yellow"></span>
+            <span class="dot green"></span>
+         </div>
+         <div class="terminal-title">auth-guard@riveras-group: ~/access-control</div>
+         <div style="width: 44px;"></div>
+      </div>
 
-        <div class="container-fluid">
+      <div class="terminal-body">
+         <div id="output"></div><span class="cursor" id="cursor"></span>
 
-            <!-- 404 Error Text -->
-            <div class="text-center ">
-                <div class="error mx-auto" data-text="403">403</div>
-                <p class="lead text-gray-800 mb-5  error-title">Access Denied!</p>
-                <p class="text-gray-500 mb-0 error-body">You don't have permission to access this resource
-                </p>
-                <br><br>
-                <a href="javascript:history.back()" class="error-body">← Go Back</a>
-            </div>
+         <div class="user-notice" id="user-notice">
+            <h2>Acceso restringido</h2>
+            <p>
+               No cuentas con los permisos necesarios para ver o utilizar este recurso.
+               Si necesitas acceso, solicítalo a un administrador del sistema.
+            </p>
+         </div>
 
-        </div>
+         <div class="actions-bar" id="actions-bar">
+            <a href="javascript:history.back()" class="btn-action btn-primary">← Volver atrás</a>
+            <a href="<%= baseURL %>/" class="btn-action btn-secondary">Ir al inicio</a>
+         </div>
+      </div>
+   </div>
 
-        <div class="footer pt-32">
-            <p class="text-center">Copyright &copy; Rivera's Group <%= new Date().getFullYear()%></p>
-        </div>
-    </div>
+   <div class="footer">
+      Copyright &copy; Rivera's Group <%= new Date().getFullYear() %>
+   </div>
+
+   <script>
+      (function () {
+         const output = document.getElementById('output');
+         const cursor = document.getElementById('cursor');
+         const userNotice = document.getElementById('user-notice');
+         const actionsBar = document.getElementById('actions-bar');
+
+         const currentPath = window.location.pathname || '/';
+         let skip = false;
+
+         const lines = [
+            {
+               html: `<span class="c-red">┌─[</span><span class="c-cyan">user</span><span class="c-red">@</span><span class="c-blue">riveras-group</span><span class="c-red">]─[</span><span class="c-green">~</span><span class="c-red">]</span>\n<span class="c-red">└──╼</span> <span class="c-yellow">$</span> `,
+               instant: true
+            },
+            {
+               text: `open ${currentPath}\n`,
+               speed: 20
+            },
+            {
+               html: `<span class="c-muted">[..] Verificando permisos de sesión...</span>\n`,
+               delay: 280
+            },
+            {
+               html: `<span class="badge-403">ERROR 403</span> <span class="c-red">ACCESO DENEGADO</span>\n`,
+               delay: 150
+            },
+            {
+               text: `Permiso rechazado por el servidor para esta ruta.\n`,
+               className: 'c-yellow',
+               speed: 14
+            }
+         ];
+
+         const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+         async function run() {
+            for (const item of lines) {
+               if (item.html) {
+                  const span = document.createElement('span');
+                  span.innerHTML = item.html;
+                  output.appendChild(span);
+                  if (!skip && item.delay) await sleep(item.delay);
+               } else if (item.text) {
+                  const span = document.createElement('span');
+                  if (item.className) span.className = item.className;
+                  output.appendChild(span);
+
+                  if (skip) {
+                     span.textContent = item.text;
+                  } else {
+                     for (const char of item.text) {
+                        if (skip) {
+                           span.textContent = item.text;
+                           break;
+                        }
+                        span.textContent += char;
+                        await sleep(item.speed || 15);
+                     }
+                  }
+               }
+            }
+
+            cursor.style.display = 'none';
+            userNotice.style.display = 'block';
+            actionsBar.style.display = 'flex';
+         }
+
+         document.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') skip = true;
+         });
+
+         run();
+      })();
+   </script>
 </body>
 
 </html>

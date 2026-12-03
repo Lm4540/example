@@ -1,487 +1,362 @@
-<html lang="en">
+<!DOCTYPE html>
+<html lang="es">
 
 <head>
    <meta charset="UTF-8">
    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-   <base href="<%=baseURL%>/" />
-   <title>Internal Server Error - Rivera's Group ERP</title>
-   <link rel="stylesheet" href="assets/css/bootstrap.css">
-   <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Nunito:200,200i,300,300i,400,400i,600,600i,700,700i,800,800i,900,900i">
+   <base href="<%= baseURL %>/" />
+   <title>500 Internal Server Error - Rivera's Group ERP</title>
    <link rel="shortcut icon" href="assets/images/favicon.svg" type="image/x-icon">
+   <link rel="preconnect" href="https://fonts.googleapis.com">
+   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
    <style>
-      #error {
+      :root {
+         --bg-body: #090c10;
+         --bg-term: #0d1117;
+         --bg-header: #161b22;
+         --border: #30363d;
+         --text-main: #c9d1d9;
+         --text-muted: #8b949e;
+         --parrot-cyan: #00f5d4;
+         --parrot-green: #39ff14;
+         --arch-blue: #1793d1;
+         --err-red: #ff3860;
+         --warn-yellow: #ffdd57;
+         --accent-purple: #c678dd;
+      }
 
-         width: 100%;
-         background-color: #e9ecef;
+      * {
+         box-sizing: border-box;
+         margin: 0;
+         padding: 0;
       }
 
       body {
-         background-color: #e9ecef;
-         margin-top: 10rem;
-         font-family: Nunito, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji" !important;
+         background-color: var(--bg-body);
+         background-image: radial-gradient(circle at 50% 0%, #13222a 0%, var(--bg-body) 70%);
+         color: var(--text-main);
+         font-family: 'JetBrains Mono', 'Fira Code', monospace;
+         min-height: 100vh;
+         display: flex;
+         flex-direction: column;
+         align-items: center;
+         justify-content: center;
+         padding: 2rem 1rem;
       }
 
-      .error {
-         color: #5a5c69;
-         font-family: Nunito, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji" !important;
-         font-size: 7rem;
-         position: relative;
-         line-height: 1;
-         width: 12.5rem
-      }
-
-      @-webkit-keyframes noise-anim {
-         0% {
-            clip: rect(49px, 9999px, 40px, 0)
-         }
-
-         5% {
-            clip: rect(75px, 9999px, 72px, 0)
-         }
-
-         10% {
-            clip: rect(97px, 9999px, 93px, 0)
-         }
-
-         15% {
-            clip: rect(15px, 9999px, 9px, 0)
-         }
-
-         20% {
-            clip: rect(14px, 9999px, 92px, 0)
-         }
-
-         25% {
-            clip: rect(18px, 9999px, 94px, 0)
-         }
-
-         30% {
-            clip: rect(17px, 9999px, 20px, 0)
-         }
-
-         35% {
-            clip: rect(71px, 9999px, 59px, 0)
-         }
-
-         40% {
-            clip: rect(42px, 9999px, 84px, 0)
-         }
-
-         45% {
-            clip: rect(56px, 9999px, 25px, 0)
-         }
-
-         50% {
-            clip: rect(46px, 9999px, 14px, 0)
-         }
-
-         55% {
-            clip: rect(47px, 9999px, 1px, 0)
-         }
-
-         60% {
-            clip: rect(64px, 9999px, 58px, 0)
-         }
-
-         65% {
-            clip: rect(89px, 9999px, 92px, 0)
-         }
-
-         70% {
-            clip: rect(56px, 9999px, 39px, 0)
-         }
-
-         75% {
-            clip: rect(80px, 9999px, 71px, 0)
-         }
-
-         80% {
-            clip: rect(8px, 9999px, 13px, 0)
-         }
-
-         85% {
-            clip: rect(66px, 9999px, 68px, 0)
-         }
-
-         90% {
-            clip: rect(68px, 9999px, 4px, 0)
-         }
-
-         95% {
-            clip: rect(56px, 9999px, 14px, 0)
-         }
-
-         100% {
-            clip: rect(28px, 9999px, 53px, 0)
-         }
-      }
-
-      @keyframes noise-anim {
-         0% {
-            clip: rect(49px, 9999px, 40px, 0)
-         }
-
-         5% {
-            clip: rect(75px, 9999px, 72px, 0)
-         }
-
-         10% {
-            clip: rect(97px, 9999px, 93px, 0)
-         }
-
-         15% {
-            clip: rect(15px, 9999px, 9px, 0)
-         }
-
-         20% {
-            clip: rect(14px, 9999px, 92px, 0)
-         }
-
-         25% {
-            clip: rect(18px, 9999px, 94px, 0)
-         }
-
-         30% {
-            clip: rect(17px, 9999px, 20px, 0)
-         }
-
-         35% {
-            clip: rect(71px, 9999px, 59px, 0)
-         }
-
-         40% {
-            clip: rect(42px, 9999px, 84px, 0)
-         }
-
-         45% {
-            clip: rect(56px, 9999px, 25px, 0)
-         }
-
-         50% {
-            clip: rect(46px, 9999px, 14px, 0)
-         }
-
-         55% {
-            clip: rect(47px, 9999px, 1px, 0)
-         }
-
-         60% {
-            clip: rect(64px, 9999px, 58px, 0)
-         }
-
-         65% {
-            clip: rect(89px, 9999px, 92px, 0)
-         }
-
-         70% {
-            clip: rect(56px, 9999px, 39px, 0)
-         }
-
-         75% {
-            clip: rect(80px, 9999px, 71px, 0)
-         }
-
-         80% {
-            clip: rect(8px, 9999px, 13px, 0)
-         }
-
-         85% {
-            clip: rect(66px, 9999px, 68px, 0)
-         }
-
-         90% {
-            clip: rect(68px, 9999px, 4px, 0)
-         }
-
-         95% {
-            clip: rect(56px, 9999px, 14px, 0)
-         }
-
-         100% {
-            clip: rect(28px, 9999px, 53px, 0)
-         }
-      }
-
-      .error:after {
-         content: attr(data-text);
-         position: absolute;
-         left: 2px;
-         text-shadow: -1px 0 #e74a3b;
-         top: 0;
-         color: #5a5c69;
-         /* background: #f8f9fc; */
-         background: transparent;
+      .terminal-window {
+         width: 100%;
+         max-width: 1050px;
+         background: var(--bg-term);
+         border: 1px solid var(--border);
+         border-radius: 10px;
+         box-shadow: 0 20px 60px rgba(0, 0, 0, 0.75), 0 0 20px rgba(0, 245, 212, 0.08);
          overflow: hidden;
-         clip: rect(0, 900px, 0, 0);
-         animation: noise-anim 2s infinite linear alternate-reverse;
-         font-family: Nunito, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji" !important;
       }
 
-      @-webkit-keyframes noise-anim-2 {
-         0% {
-            clip: rect(16px, 9999px, 10px, 0)
-         }
-
-         5% {
-            clip: rect(22px, 9999px, 29px, 0)
-         }
-
-         10% {
-            clip: rect(6px, 9999px, 68px, 0)
-         }
-
-         15% {
-            clip: rect(85px, 9999px, 95px, 0)
-         }
-
-         20% {
-            clip: rect(65px, 9999px, 91px, 0)
-         }
-
-         25% {
-            clip: rect(93px, 9999px, 68px, 0)
-         }
-
-         30% {
-            clip: rect(10px, 9999px, 27px, 0)
-         }
-
-         35% {
-            clip: rect(37px, 9999px, 25px, 0)
-         }
-
-         40% {
-            clip: rect(12px, 9999px, 23px, 0)
-         }
-
-         45% {
-            clip: rect(40px, 9999px, 18px, 0)
-         }
-
-         50% {
-            clip: rect(19px, 9999px, 71px, 0)
-         }
-
-         55% {
-            clip: rect(2px, 9999px, 35px, 0)
-         }
-
-         60% {
-            clip: rect(16px, 9999px, 69px, 0)
-         }
-
-         65% {
-            clip: rect(8px, 9999px, 65px, 0)
-         }
-
-         70% {
-            clip: rect(30px, 9999px, 57px, 0)
-         }
-
-         75% {
-            clip: rect(14px, 9999px, 4px, 0)
-         }
-
-         80% {
-            clip: rect(39px, 9999px, 30px, 0)
-         }
-
-         85% {
-            clip: rect(22px, 9999px, 35px, 0)
-         }
-
-         90% {
-            clip: rect(58px, 9999px, 71px, 0)
-         }
-
-         95% {
-            clip: rect(34px, 9999px, 90px, 0)
-         }
-
-         100% {
-            clip: rect(67px, 9999px, 68px, 0)
-         }
+      /* Barra superior de la ventana */
+      .terminal-header {
+         background: var(--bg-header);
+         padding: 10px 16px;
+         display: flex;
+         align-items: center;
+         justify-content: space-between;
+         border-bottom: 1px solid var(--border);
+         user-select: none;
       }
 
-      @keyframes noise-anim-2 {
-         0% {
-            clip: rect(16px, 9999px, 10px, 0)
-         }
-
-         5% {
-            clip: rect(22px, 9999px, 29px, 0)
-         }
-
-         10% {
-            clip: rect(6px, 9999px, 68px, 0)
-         }
-
-         15% {
-            clip: rect(85px, 9999px, 95px, 0)
-         }
-
-         20% {
-            clip: rect(65px, 9999px, 91px, 0)
-         }
-
-         25% {
-            clip: rect(93px, 9999px, 68px, 0)
-         }
-
-         30% {
-            clip: rect(10px, 9999px, 27px, 0)
-         }
-
-         35% {
-            clip: rect(37px, 9999px, 25px, 0)
-         }
-
-         40% {
-            clip: rect(12px, 9999px, 23px, 0)
-         }
-
-         45% {
-            clip: rect(40px, 9999px, 18px, 0)
-         }
-
-         50% {
-            clip: rect(19px, 9999px, 71px, 0)
-         }
-
-         55% {
-            clip: rect(2px, 9999px, 35px, 0)
-         }
-
-         60% {
-            clip: rect(16px, 9999px, 69px, 0)
-         }
-
-         65% {
-            clip: rect(8px, 9999px, 65px, 0)
-         }
-
-         70% {
-            clip: rect(30px, 9999px, 57px, 0)
-         }
-
-         75% {
-            clip: rect(14px, 9999px, 4px, 0)
-         }
-
-         80% {
-            clip: rect(39px, 9999px, 30px, 0)
-         }
-
-         85% {
-            clip: rect(22px, 9999px, 35px, 0)
-         }
-
-         90% {
-            clip: rect(58px, 9999px, 71px, 0)
-         }
-
-         95% {
-            clip: rect(34px, 9999px, 90px, 0)
-         }
-
-         100% {
-            clip: rect(67px, 9999px, 68px, 0)
-         }
+      .window-controls {
+         display: flex;
+         gap: 8px;
       }
 
-      .error:before {
-         content: attr(data-text);
-         position: absolute;
-         left: -2px;
-         text-shadow: 1px 0 #4e73df;
-         top: 0;
-         color: #5a5c69;
+      .dot {
+         width: 12px;
+         height: 12px;
+         border-radius: 50%;
+      }
+
+      .dot.red { background: #ff5f56; }
+      .dot.yellow { background: #ffbd2e; }
+      .dot.green { background: #27c93f; }
+
+      .terminal-title {
+         font-size: 0.85rem;
+         color: var(--text-muted);
+      }
+
+      .terminal-actions {
+         display: flex;
+         gap: 8px;
+      }
+
+      .btn-term {
          background: transparent;
-         overflow: hidden;
-         clip: rect(0, 900px, 0, 0);
-         animation: noise-anim-2 3s infinite linear alternate-reverse;
-         font-family: Nunito, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji" !important;
-         text-align: center !important;
+         border: 1px solid var(--border);
+         color: var(--text-muted);
+         font-family: inherit;
+         font-size: 0.75rem;
+         padding: 4px 10px;
+         border-radius: 4px;
+         cursor: pointer;
+         transition: all 0.2s ease;
       }
 
-      .pt-32 {
-         margin-top: 15rem;
+      .btn-term:hover {
+         border-color: var(--parrot-cyan);
+         color: var(--parrot-cyan);
       }
 
-      .error-title {
-         font-size: 50px;
+      /* Cuerpo de la terminal */
+      .terminal-body {
+         padding: 22px;
+         font-size: 0.9rem;
+         line-height: 1.6;
+         max-height: 75vh;
+         overflow-y: auto;
+         white-space: pre-wrap;
+         word-break: break-word;
       }
 
-      .error-body {
-         font-size: 20px;
-         ;
+      .terminal-body::-webkit-scrollbar {
+         width: 8px;
       }
 
-      .text-center {
-         text-align: center !important;
+      .terminal-body::-webkit-scrollbar-thumb {
+         background: #30363d;
+         border-radius: 4px;
       }
 
-      .stack{
-         background-color: rgb(66, 66, 66);
-         color: #cacaca;
-         font-family: monospace;
-         padding: 15px;
-         border-radius: 15px;
+      /* Colores estilo Parrot / Arch */
+      .c-red { color: var(--err-red); font-weight: 700; }
+      .c-cyan { color: var(--parrot-cyan); }
+      .c-green { color: var(--parrot-green); }
+      .c-blue { color: var(--arch-blue); font-weight: 600; }
+      .c-yellow { color: var(--warn-yellow); }
+      .c-purple { color: var(--accent-purple); }
+      .c-muted { color: var(--text-muted); }
+
+      .badge-err {
+         background: rgba(255, 56, 96, 0.15);
+         color: var(--err-red);
+         border: 1px solid var(--err-red);
+         padding: 2px 8px;
+         border-radius: 4px;
+         font-weight: 700;
       }
 
-      .stack h4{
-         color: green
+      .cursor {
+         display: inline-block;
+         width: 9px;
+         height: 1.1em;
+         background: var(--parrot-cyan);
+         vertical-align: text-bottom;
+         animation: blink 1s step-end infinite;
       }
-      pre code {
-  display: block;
-  background: none;
-  white-space: pre;
-  -webkit-overflow-scrolling: touch;
-  max-width: 100%;
-  min-width: 100px;
-  padding: 0;
-}
 
-code {
-  font-family: MyFancyCustomFont, monospace;
-}
+      @keyframes blink {
+         50% { opacity: 0; }
+      }
 
+      .nav-prompt {
+         margin-top: 1.5rem;
+         display: none;
+         align-items: center;
+         gap: 12px;
+         flex-wrap: wrap;
+      }
+
+      .nav-prompt a {
+         color: var(--parrot-green);
+         text-decoration: none;
+         border-bottom: 1px dashed var(--parrot-green);
+         padding-bottom: 2px;
+      }
+
+      .nav-prompt a:hover {
+         color: var(--parrot-cyan);
+         border-color: var(--parrot-cyan);
+      }
+
+      .footer {
+         margin-top: 1.5rem;
+         font-size: 0.8rem;
+         color: var(--text-muted);
+      }
    </style>
 </head>
 
 <body>
-   <div id="error">
-      <div class="container-fluid">
-         <!-- 404 Error Text -->
-         <div class="text-center ">
-            <div class="error mx-auto" data-text="500">500</div>
-            <p class="lead text-gray-800 mb-5  error-title">Internal Server Error</p>
-            <% if (err.errno) { %>
-               <p class="text-gray-500 mb-0 error-body">ErrorNo: <%= err.errno %></p>
-            <% } %>
-            <% if (err.code) { %>
-               <p class="text-gray-500 mb-0 error-body">Code: <%= err.code %></p>
-             
-            <% } %>
-            <div class="stack text-left">
-               <h4>Error Message:</h4>
-               <pre class="pre-scrollable">
-                  <code><%= err.message %></code>
-               </pre>
-           
-               <h4>Stack Trace</h4>
-               <pre class="pre-scrollable">
-                  <code><%= stack %></code>
-               </pre>
-            </div>
-            <br><br>
-            <a href="javascript:history.back()" class="error-body">← Go Back</a>
+   <!-- Datos crudos escapados de forma segura por EJS -->
+   <div id="raw-data" style="display:none;"
+        data-errno="<%= err.errno || '' %>"
+        data-code="<%= err.code || '' %>">
+      <pre id="raw-message"><%= err.message %></pre>
+      <pre id="raw-stack"><%= stack %></pre>
+   </div>
+
+   <div class="terminal-window">
+      <div class="terminal-header">
+         <div class="window-controls">
+            <span class="dot red"></span>
+            <span class="dot yellow"></span>
+            <span class="dot green"></span>
+         </div>
+         <div class="terminal-title">root@riveras-erp: ~/logs/http_500</div>
+         <div class="terminal-actions">
+            <button class="btn-term" id="btn-skip" title="Presiona Enter o Espacio">Skip [Enter]</button>
+            <button class="btn-term" id="btn-copy">Copiar Trace</button>
          </div>
       </div>
-      <div class="footer pt-32">
-         <p class="text-center">Copyright &copy; Rivera's Group <%= new Date().getFullYear()%></p>
+
+      <div class="terminal-body" id="terminal">
+         <div id="output"></div><span class="cursor" id="cursor"></span>
+
+         <div class="nav-prompt" id="nav-prompt">
+            <span><span class="c-red">┌─[</span><span class="c-cyan">root</span><span class="c-red">@</span><span class="c-blue">riveras-erp</span><span class="c-red">]─[</span><span class="c-green">~/erp</span><span class="c-red">]</span><br><span class="c-red">└──╼</span> <span class="c-yellow">$</span></span>
+            <a href="javascript:history.back()">cd .. (Volver atrás)</a>
+         </div>
       </div>
    </div>
+
+   <div class="footer">
+      Rivera's Group ERP &copy; <%= new Date().getFullYear() %> — Dev Debug Console
+   </div>
+
+   <script>
+      (function () {
+         const rawEl = document.getElementById('raw-data');
+         const errNo = rawEl.dataset.errno;
+         const errCode = rawEl.dataset.code;
+         const errMessage = document.getElementById('raw-message').textContent.trim();
+         const errStack = document.getElementById('raw-stack').textContent.trim();
+
+         const output = document.getElementById('output');
+         const terminal = document.getElementById('terminal');
+         const navPrompt = document.getElementById('nav-prompt');
+         const cursor = document.getElementById('cursor');
+         const btnSkip = document.getElementById('btn-skip');
+         const btnCopy = document.getElementById('btn-copy');
+
+         let skipAnimation = false;
+
+         function escapeHtml(str) {
+            return str
+               .replace(/&/g, '&amp;')
+               .replace(/</g, '&lt;')
+               .replace(/>/g, '&gt;');
+         }
+
+         // Resaltado de sintaxis para líneas del stack trace de Node.js
+         function colorizeStackLine(line) {
+            const safe = escapeHtml(line);
+            return safe
+               .replace(/^(\s*at\s+)/, '<span class="c-purple">$1</span>')
+               .replace(/(\([^)]+\))/g, '<span class="c-cyan">$1</span>')
+               .replace(/(:\d+:\d+)/g, '<span class="c-yellow">$1</span>');
+         }
+
+         // Secuencia de líneas a renderizar
+         const lines = [
+            {
+               html: `<span class="c-red">┌─[</span><span class="c-cyan">root</span><span class="c-red">@</span><span class="c-blue">riveras-erp</span><span class="c-red">]─[</span><span class="c-green">/var/www/erp</span><span class="c-red">]</span>\n<span class="c-red">└──╼</span> <span class="c-yellow">$</span> `,
+               instant: true
+            },
+            {
+               text: `./trace-dump --status=500 --env=development\n\n`,
+               speed: 22
+            },
+            {
+               html: `<span class="badge-err">HTTP 500</span> <span class="c-red">INTERNAL SERVER ERROR</span> <span class="c-muted">[${new Date().toLocaleTimeString()}]</span>\n`,
+               instant: true
+            }
+         ];
+
+         if (errNo) {
+            lines.push({ html: `<span class="c-blue">[*] ErrorNo :</span> <span class="c-yellow">${escapeHtml(errNo)}</span>\n`, instant: true });
+         }
+         if (errCode) {
+            lines.push({ html: `<span class="c-blue">[*] Code    :</span> <span class="c-yellow">${escapeHtml(errCode)}</span>\n`, instant: true });
+         }
+
+         lines.push(
+            { html: `\n<span class="c-green">[+] ERROR MESSAGE:</span>\n`, instant: true },
+            { text: `${errMessage}\n\n`, className: 'c-red', speed: 12 },
+            { html: `<span class="c-green">[+] STACK TRACE:</span>\n`, instant: true }
+         );
+
+         // Agregar cada línea del stack para que salga en cascada rápida
+         errStack.split('\n').forEach(line => {
+            lines.push({
+               html: colorizeStackLine(line) + '\n',
+               delay: 35
+            });
+         });
+
+         const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+         async function runTerminal() {
+            for (const item of lines) {
+               if (item.html) {
+                  const span = document.createElement('span');
+                  span.innerHTML = item.html;
+                  output.appendChild(span);
+                  if (!skipAnimation && item.delay) await sleep(item.delay);
+               } else if (item.text) {
+                  const span = document.createElement('span');
+                  if (item.className) span.className = item.className;
+                  output.appendChild(span);
+
+                  if (skipAnimation) {
+                     span.textContent = item.text;
+                  } else {
+                     for (const char of item.text) {
+                        if (skipAnimation) {
+                           span.textContent = item.text;
+                           break;
+                        }
+                        span.textContent += char;
+                        await sleep(item.speed || 15);
+                     }
+                  }
+               }
+               terminal.scrollTop = terminal.scrollHeight;
+            }
+
+            cursor.style.display = 'none';
+            navPrompt.style.display = 'flex';
+            btnSkip.style.display = 'none';
+            terminal.scrollTop = terminal.scrollHeight;
+         }
+
+         // Saltar animación con botón o teclado
+         function triggerSkip() {
+            skipAnimation = true;
+         }
+
+         btnSkip.addEventListener('click', triggerSkip);
+         document.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+               triggerSkip();
+            }
+         });
+
+         // Copiar stack trace al portapapeles
+         btnCopy.addEventListener('click', () => {
+            const fullText = `Error: ${errMessage}\n\n${errStack}`;
+            navigator.clipboard.writeText(fullText).then(() => {
+               btnCopy.textContent = '¡Copiado!';
+               btnCopy.style.color = 'var(--parrot-green)';
+               setTimeout(() => {
+                  btnCopy.textContent = 'Copiar Trace';
+                  btnCopy.style.color = '';
+               }, 1800);
+            });
+         });
+
+         runTerminal();
+      })();
+   </script>
 </body>
 
 </html>

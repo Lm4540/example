@@ -823,6 +823,16 @@ const UtilsController = {
     printerTest: async (req, res) => {
 
         return res.render('Utils/printer_test', { pageTitle: 'Prueba de la impresora' });
+    },
+
+    finanzasLuis: async (req, res) => {
+        if (req.session.userSession.id == 1) {
+
+            return res.render('Utils/finanzas_luis', { pageTitle: 'Prueba de la impresora' });
+        }
+        return res.json({
+            status: 'errorMessage', message: "No tienes permiso para realizar esta operación"
+        });
     }
 };
 
