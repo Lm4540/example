@@ -232,7 +232,12 @@
                         <% } %>
                       </td>
                       <td><%= sellers[sale.seller] || (sellerEmployee ? sellerEmployee.name : '') %></td>
-                      <td><%= sucursalsMap[sale.sucursal] || sale.sucursal %></td>
+                      <td>
+                        <%= sucursalsMap[sale.sucursal] || sale.sucursal %>
+                        <% if (sale.reserve_sucursal && sale.reserve_sucursal != sale.sucursal) { %>
+                        <br><span class="badge bg-info" title="Sucursal que reserva y despacha">Despacha: <%= sucursalsMap[sale.reserve_sucursal] || sale.reserve_sucursal %></span>
+                        <% } %>
+                      </td>
                       <td>
                         <span class="badge <%= sale._status === 'process' ? 'bg-danger' : (sale._status === 'delivered' ? 'bg-success' : (sale._status === 'closed' ? 'bg-warning text-dark' : 'bg-primary')) %>">
                           <%= status[sale._status] || sale._status %>
@@ -313,7 +318,12 @@
                       <td><%= Helper.date_to_spanish(sale.createdAt) %></td>
                       <td>$<%= Helper.money_format(totalS) %></td>
                       <td>$<%= Helper.money_format(sale.collected) %></td>
-                      <td><%= sucursalsMap[sale.sucursal] || sale.sucursal %></td>
+                      <td>
+                        <%= sucursalsMap[sale.sucursal] || sale.sucursal %>
+                        <% if (sale.reserve_sucursal && sale.reserve_sucursal != sale.sucursal) { %>
+                        <br><span class="badge bg-info" title="Sucursal que reserva y despacha">Despacha: <%= sucursalsMap[sale.reserve_sucursal] || sale.reserve_sucursal %></span>
+                        <% } %>
+                      </td>
                       <td>
                         <span class="badge <%= sale._status === 'collected' ? 'bg-success' : 'bg-secondary' %>">
                           <%= status[sale._status] || sale._status %>

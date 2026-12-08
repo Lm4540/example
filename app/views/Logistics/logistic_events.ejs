@@ -139,6 +139,7 @@
                             
                             <div class="card-body">
                                <h5 class="mb-2">${element.client} <br>
+                                  <small class="text-info d-block mb-1" style="font-size: 0.85rem;">Vendedor: ${sellers[element.sale.seller] || 'N/A'}</small>
                                   <span class="badge bg-success" onclick="charge_iframe('/sales/view/${element.sale.id}')">Ver Venta</span>
                                </h5>
                                <p class="text-success">Pedido Abierto (Tienda)</p><div class="list-group">`;
@@ -172,6 +173,7 @@
                             
                             <div class="card-body">
                                <h5 class="mb-2">${element.client} <br>
+                                  <small class="text-info d-block mb-1" style="font-size: 0.85rem;">Vendedor: ${sellers[element.sale.seller] || 'N/A'}</small>
                                   <span class="badge bg-success" onclick="charge_iframe('/sales/view/${element.sale.id}')">Ver Venta</span>
                                </h5>
                                <p class="text-danger">Abriendo Pedido (Tienda)</p><div class="list-group">`;
@@ -208,6 +210,7 @@
                             
                             <div class="card-body">
                                <h5 class="mb-2">${element.client} <br>
+                                  <small class="text-info d-block mb-1" style="font-size: 0.85rem;">Vendedor: ${sellers[element.sale.seller] || 'N/A'}</small>
                                   <span class="badge bg-success" onclick="charge_iframe('/sales/view/${element.sale.id}')">Ver Venta</span>
                                </h5>
                                <p class="text-success">Pedido Abierto  (Envio)</p><div class="list-group">`;
@@ -241,6 +244,7 @@
                             
                             <div class="card-body">
                                <h5 class="mb-2">${element.client} <br>
+                                  <small class="text-info d-block mb-1" style="font-size: 0.85rem;">Vendedor: ${sellers[element.sale.seller] || 'N/A'}</small>
                                   <span class="badge bg-success" onclick="charge_iframe('/sales/view/${element.sale.id}')">Ver Venta</span>
                                </h5>
                                <p class="text-danger">Abriendo Pedido  (Envio)</p><div class="list-group">`;
@@ -304,7 +308,8 @@
           content += `<div class="col-12 col-md-6 mb-3" id="info_sale_${element.sale.id}">
                          <div class="card card-round">
                             <div class="card-body">${_st}
-                               <h5 class="mb-2">${element.client} 
+                               <h5 class="mb-2">${element.client}
+                                  <small class="text-info d-block mb-1" style="font-size: 0.85rem;">Vendedor: ${sellers[element.sale.seller] || 'N/A'}</small>
                                   ${badge}
                                   &nbsp;<span class="badge bg-success" onclick="show_sale(${element.sale.id})">Ver Venta</span>
                                </h5>`;
@@ -349,7 +354,8 @@
           content += `<div class="col-12 col-md-6 mb-3" id="info_sale_${element.sale.id}">
                          <div class="card card-round">
                             <div class="card-body">
-                               <h5 class="mb-2">${element.client} 
+                               <h5 class="mb-2">${element.client}
+                                  <small class="text-info d-block mb-1" style="font-size: 0.85rem;">Vendedor: ${sellers[element.sale.seller] || 'N/A'}</small>
                                   ${badge}
                                   &nbsp;<span class="badge bg-success" onclick="show_sale(${element.sale.id})">Ver Venta</span>
                                </h5>`;
@@ -396,7 +402,9 @@
           content += `<div class="col-12 col-md-6 mb-3" id="reservas_sale_${element.sale.id}">
                          <div class="card card-round">
                             <div class="card-body">
-                               <h5 class="mb-2">${element.client} <br>(Producto $${money_format(element.sale.balance)} + Envio $${money_format(element.sale.delivery_amount)}) <br>
+                               <h5 class="mb-2">${element.client} <br>
+                                  <small class="text-info d-block mb-1" style="font-size: 0.85rem;">Vendedor: ${sellers[element.sale.seller] || 'N/A'}</small>
+                                  (Producto $${money_format(element.sale.balance)} + Envio $${money_format(element.sale.delivery_amount)}) <br>
                                   &nbsp;<span class="badge bg-danger" onclick="paquete_listo(${element.sale.id})">Paquete Listo</span>
                                   
                                   <span class="badge bg-success" onclick="charge_iframe('/sales/view/${element.sale.id}')">Ver Venta</span>

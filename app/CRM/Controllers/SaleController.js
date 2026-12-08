@@ -1221,6 +1221,7 @@ const SaleController = {
                         client: client.id,
                         seller: req.session.userSession.employee.id,
                         sucursal: req.session.userSession.employee.sucursal,
+                        reserve_sucursal: req.session.userSession.employee.sucursal,
                         credit_conditions: 0,
                         _status: 'process',
                         type: client.type,
@@ -1783,13 +1784,16 @@ const SaleController = {
                 let seller = await Employee.findByPk(sale.seller);
                 if (seller) {
                     let sucursal = await Sucursal.findByPk(seller.sucursal);
+                    let reserve_sucursal = (sale.reserve_sucursal && sale.reserve_sucursal != sale.sucursal)
+                        ? await Sucursal.findByPk(sale.reserve_sucursal)
+                        : null;
                     //buscar los detalles
                     let details = await SaleDetail.findAll({
                         where: {
                             sale: sale.id
                         }
                     });
-                    return res.render('CRM/Sales/view_sale', { pageTitle: 'Venta ID:' + sale.id, sucursal, sale, details, seller, cliente, status });
+                    return res.render('CRM/Sales/view_sale', { pageTitle: 'Venta ID:' + sale.id, sucursal, reserve_sucursal, sale, details, seller, cliente, status });
                 }
             }
         }
@@ -1927,7 +1931,7 @@ const SaleController = {
                         let stock = await Stock.findOne({
                             where: {
                                 product: detail.product,
-                                sucursal: sale.sucursal,
+                                sucursal: sale.reserve_sucursal || sale.sucursal,
                             }
                         });
                         let reserves = await StockReserve.findAll({
@@ -2023,9 +2027,7 @@ const SaleController = {
         let data = req.body;
         let session = req.session.userSession;
 
-        if (session.employee.sucursal == data.sucursal) {
-            return res.json({ status: 'errorMessage', message: 'La sucursal origen del traslado no puede ser el mismo sitio de el lugar asignado al vendedor' });
-        } else if (data.cant < 1) {
+        if (data.cant < 1) {
             return res.json({ status: 'errorMessage', message: 'Agrega una cantidad' });
         } else if (data.price < 0 || data.price == "") {
             return res.json({ status: 'errorMessage', message: 'El precio no es valido' });
@@ -2051,6 +2053,11 @@ const SaleController = {
                 }
             });
 
+            let targetDestino = sale ? (sale.reserve_sucursal || sale.sucursal) : session.employee.sucursal;
+            if (Number(targetDestino) == Number(data.sucursal)) {
+                return res.json({ status: 'errorMessage', message: 'La sucursal origen del traslado no puede ser la misma sucursal de reserva/despacho' });
+            }
+
             let product = await Product.findByPk(data.product);
             if (product == null) {
 
@@ -2060,7 +2067,7 @@ const SaleController = {
             let detail_count = 0;
             let detail = null;
             if (sale !== null && sale !== undefined) {
-                if (sale.sucursal !== session.employee.sucursal) {
+                if (sale.sucursal !== session.employee.sucursal && !session.permission.includes('update_sales_of_another_user')) {
                     return res.json({ status: 'errorMessage', message: 'No puedes agregar productos a una venta de otra sucursal' });
 
                 }
@@ -2098,7 +2105,7 @@ const SaleController = {
             let requisition = await Requisition.findOne({
                 where: {
                     origin: data.sucursal,
-                    destino: session.employee.sucursal,
+                    destino: targetDestino,
                     _status: 'open'
                 }
             })
@@ -2126,6 +2133,7 @@ const SaleController = {
                         client: client.id,
                         seller: session.employee.id,
                         sucursal: session.employee.sucursal,
+                        reserve_sucursal: session.employee.sucursal,
                         credit_conditions: 0,
                         _status: 'process',
                         type: client.type,
@@ -2160,7 +2168,7 @@ const SaleController = {
                 if (requisition == null) {
                     requisition = await Requisition.create({
                         origin: data.sucursal,
-                        destino: session.employee.sucursal,
+                        destino: targetDestino,
                         _status: 'open',
                         createdBy,
                     }, { transaction: t });
@@ -2277,6 +2285,192 @@ const SaleController = {
     },
 
 
+    add_detail_in_other_sucursal: async (req, res) => {
+        let data = req.body;
+        let session = req.session.userSession;
+
+        let cantidad = Number.parseInt(data.cant);
+        let precio = Number.parseFloat(data.price);
+        let targetSucursal = Number.parseInt(data.sucursal);
+
+        if (!targetSucursal || Number.isNaN(targetSucursal)) {
+            return res.json({ status: 'errorMessage', message: 'Selecciona una sucursal válida para reservar' });
+        } else if (!cantidad || cantidad < 1) {
+            return res.json({ status: 'errorMessage', message: 'Agrega una cantidad válida' });
+        } else if (Number.isNaN(precio) || precio < 0 || data.price === "") {
+            return res.json({ status: 'errorMessage', message: 'El precio no es valido' });
+        } else if (!data.client || data.client < 1) {
+            return res.json({ status: 'errorMessage', message: 'Cliente no seleccionado' });
+        }
+
+        let sucursalObj = await Sucursal.findByPk(targetSucursal);
+        if (sucursalObj == null) {
+            return res.json({ status: 'errorMessage', message: 'Sucursal de reserva no encontrada' });
+        }
+
+        let client = await Client.findByPk(data.client);
+        if (client == null) {
+            return res.json({ status: 'errorMessage', message: 'Cliente no seleccionado' });
+        }
+        if (client.seller !== session?.employee?.id && !session?.permission?.includes('update_sales_of_another_user')) {
+            return res.json({ status: 'errorMessage', message: 'No tienes permiso para agregar productos a este cliente' });
+        }
+
+        let sale = await Sale.findOne({
+            where: {
+                [Op.and]: {
+                    client: data.client,
+                    _status: 'process'
+                }
+            }
+        });
+
+        let detail_count = 0;
+        let detail = null;
+        if (sale !== null && sale !== undefined) {
+            let currentReserveSucursal = sale.reserve_sucursal || sale.sucursal;
+            if (Number(currentReserveSucursal) !== targetSucursal) {
+                return res.json({ status: 'errorMessage', message: 'Este pedido ya está reservando en otra sucursal. No puedes mezclar productos de distintas sucursales en el mismo pedido' });
+            }
+            if (sale.sucursal !== session?.employee?.sucursal && !session?.permission?.includes('update_sales_of_another_user')) {
+                return res.json({ status: 'errorMessage', message: 'No puedes agregar productos a una venta de otra sucursal' });
+            }
+            detail_count = await SaleDetail.count({ where: { sale: sale.id } });
+        }
+
+        let product = await Product.findByPk(data.product);
+        if (product == null) {
+            return res.json({ status: 'errorMessage', message: 'Producto no encontrado' });
+        }
+
+        let stock = await Stock.findOne({
+            where: {
+                product: data.product,
+                sucursal: targetSucursal
+            }
+        });
+
+        if (stock == null || stock == undefined || (stock.cant - stock.reserved < cantidad)) {
+            return res.json({ status: 'errorMessage', message: `No hay suficientes existencias en ${sucursalObj.name} para poder agregar este producto` });
+        }
+
+        if (detail_count > 0) {
+            detail = await SaleDetail.findOne({
+                where: {
+                    [Op.and]: {
+                        sale: sale.id,
+                        product: data.product,
+                        price: precio
+                    }
+                }
+            });
+        }
+
+        try {
+            let result = await sequelize.transaction(async (t) => {
+                if (sale == null) {
+                    let last_sale = await Sale.findOne({
+                        where: { client: client.id },
+                        order: [['id', 'DESC']]
+                    });
+
+                    sale = await Sale.create({
+                        client: client.id,
+                        seller: session.employee.id,
+                        sucursal: session.employee.sucursal,
+                        reserve_sucursal: targetSucursal,
+                        credit_conditions: 0,
+                        _status: 'process',
+                        type: client.type,
+                        delivery_type: last_sale != null ? last_sale.delivery_type : 'delivery',
+                        balance: 0.00
+                    }, { transaction: t });
+                }
+
+                sale.balance = sale.balance + Helper.fix_number(cantidad * precio);
+                await sale.save({ transaction: t });
+
+                if (detail !== null) {
+                    detail.cant = detail.cant + cantidad;
+                    detail.reserved = detail.reserved + cantidad;
+                    await detail.save({ transaction: t });
+
+                    let reserve = await StockReserve.findOne({
+                        where: {
+                            product: data.product,
+                            saleId: detail.id,
+                            sucursal: stock.sucursal
+                        }
+                    });
+
+                    if (reserve) {
+                        reserve.cant = (reserve.cant + cantidad);
+                        await reserve.save({ transaction: t });
+                    } else {
+                        await StockReserve.create({
+                            cant: cantidad,
+                            createdBy: session.shortName,
+                            concept: 'reserva por venta',
+                            type: 'sale',
+                            saleId: detail.id,
+                            product: stock.product,
+                            sucursal: stock.sucursal,
+                        }, { transaction: t });
+                    }
+                } else {
+                    detail = await SaleDetail.create({
+                        sale: sale.id,
+                        product: product.id,
+                        price: precio,
+                        description: product.name + ' SKU ' + product.sku,
+                        image: product.raw_image_name,
+                        _order: detail_count,
+                        cant: cantidad,
+                        ready: 0,
+                        delivered: 0,
+                        reserved: cantidad
+                    }, { transaction: t });
+
+                    await StockReserve.create({
+                        cant: cantidad,
+                        createdBy: session.shortName,
+                        concept: 'reserva por venta',
+                        type: 'sale',
+                        saleId: detail.id,
+                        product: stock.product,
+                        sucursal: stock.sucursal,
+                    }, { transaction: t });
+                }
+
+                await sequelize.query(
+                    "UPDATE `inventory_product_stock` SET `reserved` = reserved + :cant WHERE id = :stock_id",
+                    {
+                        replacements: { cant: cantidad, stock_id: stock.id },
+                        type: QueryTypes.UPDATE,
+                        transaction: t
+                    }
+                );
+                await sequelize.query(
+                    "UPDATE `inventory_product` SET `reserved` = reserved + :cant WHERE id = :product_id",
+                    {
+                        replacements: { cant: cantidad, product_id: product.id },
+                        type: QueryTypes.UPDATE,
+                        transaction: t
+                    }
+                );
+
+                return { detail, balance: sale.balance, sale_id: sale.id, reserve_sucursal: sale.reserve_sucursal };
+            });
+
+            return res.json({ status: 'success', message: 'Guardado', data: result });
+        } catch (error) {
+            console.error('\n\n', error, '\n\n');
+            let message = error.message !== undefined ? error.message : error;
+            return res.json({ status: 'errorMessage', message: message, data: error });
+        }
+    },
+
+
     socket_add_detail: async (data, session) => {
         if (data.cant < 1) {
             return { status: 'errorMessage', message: 'Agrega una cantidad' };
@@ -2317,9 +2511,9 @@ const SaleController = {
         let detail_count = 0;
         let detail = null;
         if (sale !== null && sale !== undefined) {
-            if (sale.sucursal !== session?.employee?.sucursal) {
-                // Eliminado el permiso && !session.permission.includes('update_sales_of_another_sucursal') porque reservaba cosas de la sucursal incorrecta
-                return { status: 'errorMessage', message: 'No puedes agregar productos a una venta de otra sucursal' };
+            let currentReserveSucursal = sale.reserve_sucursal || sale.sucursal;
+            if (currentReserveSucursal !== session?.employee?.sucursal) {
+                return { status: 'errorMessage', message: 'Esta venta está reservando en otra sucursal. Usa la opción "Reservar en otra Sucursal" para agregar productos a este pedido' };
 
             }
             //token
@@ -2377,6 +2571,7 @@ const SaleController = {
                         client: client.id,
                         seller: session.employee.id,
                         sucursal: session.employee.sucursal,
+                        reserve_sucursal: session.employee.sucursal,
                         credit_conditions: 0,
                         _status: 'process',
                         type: client.type,
@@ -2513,13 +2708,14 @@ const SaleController = {
                 }
 
 
-                //Busca la reserva en las sucursal de la venta
+                //Busca la reserva en la sucursal donde se reservó la venta
+                let reserveSucursal = sale.reserve_sucursal || sale.sucursal;
                 let reserves = await StockReserve.findAll({
                     where: {
                         [Op.and]: {
                             saleId: detail.id,
                             product: detail.product,
-                            sucursal: sale.sucursal
+                            sucursal: reserveSucursal
                         }
                     },
                 });
@@ -2527,7 +2723,7 @@ const SaleController = {
                 let stock = await Stock.findOne({
                     where: {
                         product: detail.product,
-                        sucursal: sale.sucursal
+                        sucursal: reserveSucursal
                     },
                     order: [
                         ['id', 'DESC']
@@ -2546,7 +2742,7 @@ const SaleController = {
                                     where: {
                                         saleId: detail.id,
                                         product: detail.product,
-                                        sucursal: sale.sucursal
+                                        sucursal: reserveSucursal
                                     },
                                     transaction: t
                                 });
@@ -2705,6 +2901,7 @@ const SaleController = {
                         client: client.id,
                         seller: session.employee.id,
                         sucursal: session.employee.sucursal,
+                        reserve_sucursal: session.employee.sucursal,
                         credit_conditions: 0,
                         _status: 'collected',
                         type: client.type,

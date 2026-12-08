@@ -258,11 +258,14 @@
         <i class="fas fa-times" style="font-size: 1.2rem; cursor:pointer;" data-bs-dismiss="modal" aria-label="Close"></i>
       </div>
       <div class="modal-body">
+        <%
+          const _effectiveReserveSucursal = in_process !== null ? (in_process.reserve_sucursal || in_process.sucursal) : UserSucursal;
+        %>
         <div class="form-group">
           <label for="trasnferSucursal">Selecciona la sucursal de Origen</label>
           <select name="trasnferSucursal" id="trasnferSucursal" class="form-control">
             <% sucursals.forEach(sucursal => { %>
-            <option value="<%= sucursal.id %>" <% if (UserSucursal == sucursal.id) { %> disabled <% } %>><%= sucursal.name %></option>
+            <option value="<%= sucursal.id %>" <% if (_effectiveReserveSucursal == sucursal.id) { %> disabled <% } %>><%= sucursal.name %></option>
 
             <% }) %>
           </select>
@@ -299,6 +302,63 @@
         </div>
       </div>
 
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="ReserveOtherSucursalModal" tabindex="-1" style="display: none;">
+  <div class="modal-dialog modal-dialog-centered" role="document">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Reservar en otra Sucursal</h5>
+        <i class="fas fa-times" style="font-size: 1.2rem; cursor:pointer;" data-bs-dismiss="modal" aria-label="Close"></i>
+      </div>
+      <div class="modal-body">
+        <div class="alert alert-info py-2 mb-3">
+          <small>El pedido conservará tu sucursal y comisión de vendedor, pero se reservará y despachará desde la sucursal seleccionada.</small>
+        </div>
+        <div class="form-group">
+          <label for="otherSucursalSelect">Selecciona la sucursal donde deseas reservar</label>
+          <select name="otherSucursalSelect" id="otherSucursalSelect" class="form-control">
+            <% sucursals.forEach(sucursal => {
+              const isLockedToSale = in_process !== null && _effectiveReserveSucursal != UserSucursal;
+              const isSelected = isLockedToSale ? (_effectiveReserveSucursal == sucursal.id) : false;
+              const isDisabled = isLockedToSale ? (_effectiveReserveSucursal != sucursal.id) : (UserSucursal == sucursal.id);
+            %>
+            <option value="<%= sucursal.id %>" <%= isSelected ? 'selected' : '' %> <%= isDisabled ? 'disabled' : '' %>><%= sucursal.name %></option>
+            <% }) %>
+          </select>
+        </div>
+        <img alt=" " id="product__image3" class="img round mb-4" style="max-width: 200px; display: none; margin:auto">
+        <div class="form-group">
+          <label for="productSelect3" style="font-size: 120%;">Escribe el nombre o SKU</label>
+          <select name="productSelect3" id="productSelect3" class="form-control"></select>
+        </div>
+
+        <div class="mb-3 col-12">
+          <span>Precio:</span>
+          <div class="form-group">
+            <select name="priceSelect3" id="priceSelect3" class="form-control"></select>
+            <label for="priceSelect3">Selecciona una opción</label>
+          </div>
+        </div>
+        <div class="form-floating mb-3 col-12">
+          <input class="form-control" id="personalizedPrice3" type="number" step="0.01" placeholder="Precio Personalizado" disabled>
+          <label for="personalizedPrice3">Precio Personalizado</label>
+        </div>
+
+        <div class="form-floating mb-3 col-12">
+          <input class="form-control" id="product_cant3" type="number" step="1" placeholder="Cantidad" value="1">
+          <label for="product_cant3">Cantidad</label>
+          <small class="text-danger" id="max_product_cant3"></small>
+        </div>
+      </div>
+      <div class="modal-footer" style="display: block;">
+        <div class="text-center">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" aria-label="Close">Cerrar</button>
+          <button type="button" class="btn btn-info text-white" id="reserveOtherSucursalButton">Reservar Producto</button>
+        </div>
+      </div>
     </div>
   </div>
 </div>

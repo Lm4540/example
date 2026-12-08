@@ -110,7 +110,12 @@
               </td>
               <td>$<%= Helper.money_format(sale.balance) %></td>
               <td><%= sellers[sale.seller] %></td>
-              <td><%= sucursals[sale.sucursal] %></td>
+              <td>
+                <%= sucursals[sale.sucursal] %>
+                <% if (sale.reserve_sucursal && sale.reserve_sucursal != sale.sucursal) { %>
+                <br><span class="badge bg-info" title="Sucursal que reserva y despacha">Despacha: <%= sucursals[sale.reserve_sucursal] || sale.reserve_sucursal %></span>
+                <% } %>
+              </td>
               <td>
                 <%= status[sale._status] %>
               </td>

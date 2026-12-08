@@ -642,7 +642,7 @@ module.exports = {
                             let stock = await Stock.findOne({
                                 where: {
                                     product: sale_details[index].product,
-                                    sucursal: sale.sucursal,
+                                    sucursal: sale.reserve_sucursal || sale.sucursal,
                                 },
                                 raw: true,
                             });
@@ -707,7 +707,7 @@ module.exports = {
                     let stock = await Stock.findOne({
                         where: {
                             product: sale_details[index].product,
-                            sucursal: sale.sucursal,
+                            sucursal: sale.reserve_sucursal || sale.sucursal,
                         },
                         raw: true,
                     });
@@ -766,7 +766,7 @@ module.exports = {
                 let stock = await Stock.findOne({
                     where: {
                         product: order_details[index].product,
-                        sucursal: order.sucursal,
+                        sucursal: order.reserve_sucursal || order.sucursal,
                     },
                 });
 
@@ -805,7 +805,7 @@ module.exports = {
             where: {
                 _status: { [Op.in]: ['closed', 'prepared', 'delivered', 'transport', 'collected'] },
                 invoice_type: { [Op.is]: null },
-                sucursal: req.session.sucursal,
+                reserve_sucursal: req.session.sucursal,
             },
             order: [
                 ['createdAt', 'DESC'],
@@ -852,7 +852,7 @@ module.exports = {
             where: {
                 _status: { [Op.in]: ['closed', 'prepared'] },
                 label: false,
-                sucursal: req.session.sucursal,
+                reserve_sucursal: req.session.sucursal,
                 delivery_type: 'delivery',
             },
             order: [

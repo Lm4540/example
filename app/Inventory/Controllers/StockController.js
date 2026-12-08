@@ -31,7 +31,7 @@ const StockController = {
         if (product && sucursal) {
             console.log(sucursal)
             //buscar lso detalles de las ventas
-            let _sql = `select crm_sale.id as sale_id, crm_client.id as client_id, crm_client.name as client_name, crm_sale_detail.* from crm_sale_detail INNER JOIN crm_sale on crm_sale.id = crm_sale_detail.sale INNER JOIN crm_client on crm_client.id = crm_sale.client WHERE crm_sale_detail.product = :_product and crm_sale_detail.cant > crm_sale_detail.ready and crm_sale_detail.reserved > crm_sale_detail.ready and crm_sale_detail.sale in (select id from crm_sale where crm_sale.sucursal = :_abc and crm_sale._status = "process")`;
+            let _sql = `select crm_sale.id as sale_id, crm_client.id as client_id, crm_client.name as client_name, crm_sale_detail.* from crm_sale_detail INNER JOIN crm_sale on crm_sale.id = crm_sale_detail.sale INNER JOIN crm_client on crm_client.id = crm_sale.client WHERE crm_sale_detail.product = :_product and crm_sale_detail.cant > crm_sale_detail.ready and crm_sale_detail.reserved > crm_sale_detail.ready and crm_sale_detail.sale in (select id from crm_sale where crm_sale.reserve_sucursal = :_abc and crm_sale._status = "process")`;
 
             let details = await sequelize.query(_sql, {
                 replacements: {
@@ -56,7 +56,7 @@ const StockController = {
     ProductreserveList: async (req, res) => {
 
         let sucursal = req.session.userSession.employee.sucursal;
-        let tmp = await sequelize.query(`select * from inventory_product_stock_locations where sucursal = ${sucursal} and product in (SELECT product FROM crm_sale_detail WHERE reserved > ready and sale in (SELECT id FROM crm_sale WHERE sucursal = ${sucursal} and  _status = 'process'))`, {
+        let tmp = await sequelize.query(`select * from inventory_product_stock_locations where sucursal = ${sucursal} and product in (SELECT product FROM crm_sale_detail WHERE reserved > ready and sale in (SELECT id FROM crm_sale WHERE reserve_sucursal = ${sucursal} and  _status = 'process'))`, {
             type: QueryTypes.SELECT,
         });
 
@@ -72,7 +72,7 @@ const StockController = {
 
         tmp = await Product.findAll({
             where: {
-                id: { [Op.in]: sequelize.literal(`(SELECT product FROM crm_sale_detail WHERE reserved > ready and sale in (SELECT id FROM crm_sale WHERE sucursal = ${sucursal} and  _status = 'process'))`) }
+                id: { [Op.in]: sequelize.literal(`(SELECT product FROM crm_sale_detail WHERE reserved > ready and sale in (SELECT id FROM crm_sale WHERE reserve_sucursal = ${sucursal} and  _status = 'process'))`) }
             },
             order: [['name', 'ASC']],
         });
@@ -94,7 +94,7 @@ const StockController = {
         })
 
         tmp = await sequelize.query(
-            `SELECT id, delivery_type FROM crm_sale WHERE sucursal = ${sucursal} and _status = 'process'`,
+            `SELECT id, delivery_type FROM crm_sale WHERE reserve_sucursal = ${sucursal} and _status = 'process'`,
             {
                 type: QueryTypes.SELECT,
 
@@ -105,7 +105,7 @@ const StockController = {
         tmp.forEach(item => sales[item.id] = item.delivery_type);
 
         tmp = await sequelize.query(
-            `SELECT * FROM crm_sale_detail WHERE cant > ready and reserved > ready and sale in (SELECT id FROM crm_sale WHERE sucursal = ${sucursal} and _status = 'process')`,
+            `SELECT * FROM crm_sale_detail WHERE cant > ready and reserved > ready and sale in (SELECT id FROM crm_sale WHERE reserve_sucursal = ${sucursal} and _status = 'process')`,
             {
                 type: QueryTypes.SELECT,
                 model: SaleDetail

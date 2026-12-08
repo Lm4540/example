@@ -20,6 +20,11 @@ const Sale = sequelize.define('Sale', {
         type: DataTypes.INTEGER.UNSIGNED,
         allowNull: false,
     },
+    reserve_sucursal: {
+        type: DataTypes.INTEGER.UNSIGNED,
+        allowNull: true,
+        defaultValue: null,
+    },
     credit_conditions: {
         type: DataTypes.INTEGER.UNSIGNED,
         defaultValue: 0,

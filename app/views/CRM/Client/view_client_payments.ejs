@@ -7,6 +7,7 @@
   const modalPayment = new bootstrap.Modal(document.getElementById('addPaymentModal'), modal_options_);
   const modalPayment2 = new bootstrap.Modal(document.getElementById('addPaymentModal2'), modal_options_);
   const modalRequesTrasnfer = new bootstrap.Modal(document.getElementById('RequestTrasnferModal'), modal_options_);
+  const modalReserveOtherSucursal = new bootstrap.Modal(document.getElementById('ReserveOtherSucursalModal'), modal_options_);
 
   var last_payment_rendered = '<%= payments.length > 0 ? payments[payments.length - 1].id : 0 %>',
     last_sale_rendered = '<%= finalized.length ? finalized[finalized.length - 1].id : 0 %>',

@@ -78,7 +78,7 @@
   });
 
   socket.on('new_sale', data => {
-    if (data.sale.sucursal == __sucursal) {
+    if ((data.sale.reserve_sucursal || data.sale.sucursal) == __sucursal) {
       console.log('Recibimos esta venta')
       totals.reservas += 1;
       update_totals();
@@ -90,7 +90,8 @@
         div.id = `reservas_sale_${data.sale.id}`;
         let content = `<div class="card card-round">
                      <div class="card-body">
-                        <h5 class="mb-2">${data.client} 
+                        <h5 class="mb-2">${data.client}
+                           <small class="text-info d-block mb-1" style="font-size: 0.85rem;">Vendedor: ${sellers[data.sale.seller] || 'N/A'}</small>
                            &nbsp;<span class="badge bg-danger" onclick="paquete_listo(${data.sale.id})">Paquete Listo</span>
                            &nbsp;<span class="badge bg-success" onclick="show_sale(${data.sale.id})">Ver Venta</span>
                         </h5>

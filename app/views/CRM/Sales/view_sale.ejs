@@ -75,6 +75,9 @@
          </h3>
          <h3 class="text-center"> <a href="/sales/client/view/<%= cliente.id %>" target="_blank"><%= cliente.name %></a></h3>
          <h3 class="text-center">Vendedor: <%= seller.name %></h3>
+         <% if (typeof reserve_sucursal !== 'undefined' && reserve_sucursal !== null) { %>
+         <h4 class="text-center"><span class="badge bg-info">Reserva y Despacho: <%= reserve_sucursal.name %></span></h4>
+         <% } %>
          <h3 class="text-center">Abierto el <%= Helper.format_date(sale.createdAt) %></h3>
          <h3 class="text-center">Estado: <%= status[sale._status] %></h3>
 

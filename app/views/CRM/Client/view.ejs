@@ -70,13 +70,26 @@
           <% } else { %>
           <div class="card">
             <div class="card-header text-center">
-              <% if (in_process !== null) { %>
+              <% if (in_process !== null) {
+                const effectiveReserveSucursal = in_process.reserve_sucursal || in_process.sucursal;
+                const reserveSucursalObj = sucursals.find(s => s.id == effectiveReserveSucursal);
+              %>
               <h3>ID: <%= in_process.id %> Monto Actual: <span id="span_sale_balance">($<%= Helper.money_format(in_process.balance) %>)</span></h3>
+              <% if (effectiveReserveSucursal != in_process.sucursal) { %>
+              <div class="mb-2">
+                <span class="badge bg-info">Reservando y despachando desde: <%= reserveSucursalObj ? reserveSucursalObj.name : ('Sucursal #' + effectiveReserveSucursal) %></span>
+              </div>
+              <% } %>
               <div class="text-center mb-3 mt-3">
 
                 <% if (in_process.sucursal == user.sucursal) { %>
                 <% if (cliente.seller == user.employee || permission.includes('update_sales_of_another_user')) { %>
+                <% if (effectiveReserveSucursal == user.sucursal) { %>
                 <span class="badge bg-danger" style="cursor:pointer" id="show_to_add">Agregar producto</span>
+                <% } else { %>
+                <span style="display: none;" id="show_to_add"></span>
+                <span class="badge bg-info" style="cursor:pointer" onclick="modalReserveOtherSucursal.toggle()">Agregar producto (<%= reserveSucursalObj ? reserveSucursalObj.name : 'Otra Sucursal' %>)</span>
+                <% } %>
                 <span class="badge bg-warning" style="cursor:pointer" onclick="modalRequesTrasnfer.toggle()">Solicitar Traslado</span>
 
                 <span class="badge bg-success" style="cursor:pointer" id="close_order">Cerrar Pedido</span>
@@ -100,6 +113,7 @@
               <div class="text-center mb-3 mt-3">
                 <% if (cliente.seller == user.employee || permission.includes('update_sales_of_another_user')) { %>
                 <span class="badge bg-danger" style="cursor:pointer" id="show_to_add">Agregar producto</span>
+                <span class="badge bg-info" style="cursor:pointer" onclick="modalReserveOtherSucursal.toggle()">Reservar en otra Sucursal</span>
                 <span class="badge bg-warning" style="cursor:pointer" onclick="modalRequesTrasnfer.toggle()">Solicitar Traslado</span>
                 <span class="badge bg-success" style="cursor:pointer; display: none;" id="close_order">Cerrar Pedido</span>
                 <% } %>

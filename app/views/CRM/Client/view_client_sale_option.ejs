@@ -11,6 +11,7 @@
     detail_to_quit = null,
     product_last_val = '',
     product_last_val2 = '',
+    product_last_val3 = '',
     modalfinish = new bootstrap.Modal(document.getElementById('deliverydetailsModal'), {
       keyboard: true
     });
@@ -142,6 +143,7 @@
     realImage = document.getElementById("add_image_real"),
     selectProduct = document.querySelector('#productSelect'),
     selectProduct2 = document.querySelector('#productSelect2'),
+    selectProduct3 = document.querySelector('#productSelect3'),
 
     client_type = '<%= cliente.type %>',
 
@@ -151,6 +153,12 @@
 
 
   const choices_product2 = new Choices(selectProduct2, {
+    'searchResultLimit': 15,
+    'searchChoices': false,
+    'searchFloor': 2,
+  });
+
+  const choices_product3 = new Choices(selectProduct3, {
     'searchResultLimit': 15,
     'searchChoices': false,
     'searchFloor': 2,
@@ -223,6 +231,19 @@
       timer_product_transfer = setTimeout(async () => {
         let data = await doSearchProduct(e.detail.value, document.querySelector("#trasnferSucursal").value);
         choices_product2.setChoices(data, 'value', 'label', true);
+      }, 500);
+    }
+  });
+
+  var timer_product_other_sucursal;
+  selectProduct3.addEventListener('search', async (e) => {
+    let valor_actual = e.detail.value;
+    if (product_last_val3 !== valor_actual) {
+      product_last_val3 = valor_actual;
+      clearTimeout(timer_product_other_sucursal);
+      timer_product_other_sucursal = setTimeout(async () => {
+        let data = await doSearchProduct(e.detail.value, document.querySelector("#otherSucursalSelect").value);
+        choices_product3.setChoices(data, 'value', 'label', true);
       }, 500);
     }
   });
@@ -543,6 +564,101 @@
         }
       });
 
+    });
+
+    document.querySelector("#otherSucursalSelect").addEventListener('change', e => {
+      product_last_val3 = '';
+      choices_product3.removeActiveItems();
+      choices_product3.clearChoices();
+      document.querySelector('#priceSelect3').innerHTML = '';
+      document.querySelector('#personalizedPrice3').value = '';
+      document.querySelector('#personalizedPrice3').disabled = true;
+      document.querySelector('#personalizedPrice3').style.display = 'none';
+      document.querySelector('#product__image3').style.display = 'none';
+      document.querySelector('#max_product_cant3').innerHTML = '';
+      document.querySelector('#product_cant3').value = '1';
+    });
+
+    selectProduct3.addEventListener('change', e => {
+      let product = product_in_select2[selectProduct3.value];
+      if (product != undefined) {
+        document.querySelector('#priceSelect3').innerHTML = client_type == 'minor' ?
+          `<option value="minor" selected>Precio de Detalle $${product.price}</option>
+                     <option value="major">Precio de Mayor $${product.major}</option>
+                     <option value="none">Valor Personalizado</option>` :
+          `<option value="minor">Precio de Detalle $${product.price}</option>
+                     <option value="major" selected>Precio de Mayor $${product.major}</option>
+                     <option value="none">Valor Personalizado</option>`
+        document.querySelector("#max_product_cant3").innerHTML = `Cantidad maxima ${product.stock - product.reserved}`;
+        document.querySelector("#product__image3").src = product.image;
+        document.getElementById('product__image3').style.display = 'block';
+      }
+    });
+
+    document.querySelector("#priceSelect3").addEventListener('change', e => {
+      if (document.querySelector("#priceSelect3").value == 'none') {
+        document.getElementById('personalizedPrice3').style.display = 'block';
+        document.querySelector("#personalizedPrice3").disabled = false;
+        document.querySelector("#personalizedPrice3").focus();
+      } else {
+        document.getElementById('personalizedPrice3').style.display = 'none';
+        document.querySelector("#personalizedPrice3").disabled = true;
+      }
+    });
+
+    document.querySelector("#reserveOtherSucursalButton").addEventListener('click', e => {
+      let data = {
+        client: '<%= cliente.id %>',
+        sale: '<%= in_process !== null ? in_process.id : null %>',
+        sucursal: document.querySelector("#otherSucursalSelect").value,
+        product: selectProduct3.value,
+      };
+
+      document.querySelector("#reserveOtherSucursalButton").disabled = true;
+
+      let p = product_in_select2[selectProduct3.value];
+      if (p !== undefined) {
+        data.product = p.id;
+        let price = document.getElementById('priceSelect3').value;
+        data.price = price == 'none' ?
+          document.getElementById('personalizedPrice3').value :
+          (price == 'minor' ? p.price : p.major);
+
+        data.cant = document.getElementById('product_cant3').value;
+        let _dist = Number.parseInt(p.stock) - Number.parseInt(p.reserved);
+        if (data.cant > _dist) {
+          document.querySelector("#reserveOtherSucursalButton").disabled = false;
+          document.getElementById('product_cant3').value = _dist;
+          return errorMessage(`La cantidad Maxima no puede ser mayor a ${_dist}`);
+        }
+      } else {
+        document.querySelector("#reserveOtherSucursalButton").disabled = false;
+        return errorMessage('No ha Seleccionado un producto');
+      }
+
+      if (data.price == '' || data.price < 0 || data.price == null) {
+        document.querySelector("#reserveOtherSucursalButton").disabled = false;
+        return errorMessage('Precio no Válido, Si desea realizar una regalía, por favor seleccione valor personalizado y escriba el precio 0');
+      } else if (data.cant < 1) {
+        document.querySelector("#reserveOtherSucursalButton").disabled = false;
+        document.getElementById('product_cant3').value = '1';
+        return errorMessage('La cantidad no puede ser menor a 1');
+      }
+
+      postData('/sales/details/add_other_sucursal', data).then(res => {
+        if (res.status == 'success') {
+          successMessage('Reservado con éxito');
+          setTimeout(() => {
+            document.location.reload();
+          }, 1200);
+        } else if (res.status == 'errorMessage') {
+          document.querySelector("#reserveOtherSucursalButton").disabled = false;
+          return errorMessage(res.message);
+        } else {
+          document.querySelector("#reserveOtherSucursalButton").disabled = false;
+          return errorMessage('Lo sentimos, ha ocurrido un error, por favor recarga la página e inténtalo nuevamente');
+        }
+      });
     });
 
     document.getElementById('fake_image_input').onchange = function(e) {

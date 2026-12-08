@@ -76,6 +76,7 @@ router.get('/invoices_payments', InvoiceController.invoices_payments);
 
 
 router.post('/details/quit', (req, res, next) => Auth.HasPermission(req, res, next, ['revoke_sales_details']), SaleController.quit_detail_revised);
+router.post('/details/add_other_sucursal', SaleController.add_detail_in_other_sucursal);
 
 
 //router.get('/corregir_fecha', InvoiceController.corregir_la_fecha);

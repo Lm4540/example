@@ -70,10 +70,12 @@ module.exports = (io, socket) => {
             try {
                 const result = await sequelize.transaction(async (t) => {
 
+                    let saleSucursal =data.sucursal || socket.request.session.userSession.employee.sucursal;
                     let sale = {
                         client: client.id,
                         seller: socket.request.session.userSession.employee.id,
-                        sucursal: client.sucursal != null || client.sucursal != undefined ? client.sucursal : socket.request.session.userSession.employee.sucursal,
+                        sucursal: saleSucursal,
+                        reserve_sucursal:  saleSucursal,
                         credit_conditions: 0,
                         _status: 'closed',
                         type: client.type,
@@ -126,7 +128,7 @@ module.exports = (io, socket) => {
                     tmp = await Stock.findAll({
                         where: {
                             product: { [Op.in]: ids },
-                            sucursal: data.sucursal
+                            sucursal: saleSucursal
                         }
                     });
 

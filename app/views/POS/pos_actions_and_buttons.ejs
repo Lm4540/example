@@ -295,7 +295,7 @@
                   </tr>`;
     if (client.sale != null) {
       let tableBody = '';
-      if (`${client.sale.sucursal}` != '<%= sucursal.id %>') {
+      if (`${client.sale.reserve_sucursal || client.sale.sucursal}` != '<%= sucursal.id %>') {
         tableBody = `<tr>
                     <td colspan="4" class="text-center text-danger fw-bold" style="font-size: 1.5rem">
                       Esta orden no pertenece a esta sucursal
