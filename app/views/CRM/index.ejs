@@ -56,6 +56,13 @@
               <p>Ventas en Proceso</p>
             </a>
 
+            <% if (permission.includes('adjust_cod_sale_amounts')) { %>
+            <a class="card icon-card text-center" href="/sales/cod_adjust">
+              <i class="fas fa-hand-holding-usd" style="color: #fd7e14;"></i>
+              <p>Cobro Contra Entrega</p>
+            </a>
+            <% } %>
+
             <!-- <a class="card icon-card text-center" href="/sales/sale_in_room">
               <i class="fas fa-file-invoice-dollar"></i>
               <p>Factura Rapida</p>

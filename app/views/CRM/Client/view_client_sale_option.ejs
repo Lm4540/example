@@ -280,6 +280,31 @@
       document.querySelector("#reference_").focus();
     });
 
+    const salePaymentModeEl = document.querySelector("#sale_payment_mode");
+    if (salePaymentModeEl && salePaymentModeEl.tagName === 'SELECT') {
+      salePaymentModeEl.addEventListener('change', e => {
+        if (e.target.value == 'cobro_contra_entrega') {
+          document.querySelector("#delivery_type_wrapper").style.display = 'none';
+          document.querySelector("#cod_receiver_div").style.display = 'block';
+          document.querySelector("#local_delivery_div").style.display = 'block';
+          document.querySelector("#delivery_provider").disabled = false;
+          document.querySelector("#delivery_amount").disabled = false;
+          document.querySelector("#delivery_amount").value = 3.7;
+          document.querySelector("#direction_").disabled = false;
+          document.querySelector("#direction_").value = '';
+          document.querySelector("#phone_label_").innerText = 'Telefono de quien recibe:';
+          document.querySelector("#phone_").value = '';
+          document.querySelector("#receiver_name_").focus();
+        } else {
+          document.querySelector("#delivery_type_wrapper").style.display = 'block';
+          document.querySelector("#cod_receiver_div").style.display = 'none';
+          document.querySelector("#phone_label_").innerText = 'Telefono de Contacto:';
+          document.querySelector("#phone_").value = '<%= cliente.phone %>';
+          document.querySelector("#delivery_type").dispatchEvent(new Event('change'));
+        }
+      });
+    }
+
     document.querySelector("#delivery_type").addEventListener('change', e => {
       document.querySelector("#direction_").disabled = false;
       document.querySelector("#direction_").value = '<%= cliente.direction %>';
@@ -325,26 +350,35 @@
     document.querySelector('#saveReal').addEventListener('click', e => {
       let delivery_amount = Number.parseFloat(document.querySelector("#delivery_amount").value);
       delivery_amount = Number.isNaN(delivery_amount) ? 0 : delivery_amount;
+      let paymentMode = document.querySelector("#sale_payment_mode") ? document.querySelector("#sale_payment_mode").value : 'prepagado';
+      let isCOD = paymentMode === 'cobro_contra_entrega';
+      let rawPhone = document.querySelector("#phone_").value.trim();
+      let receiverName = document.querySelector("#receiver_name_") ? document.querySelector("#receiver_name_").value.trim() : '';
+
+      if (isCOD && receiverName.length < 3) {
+        return errorMessage('Coloque el nombre de la persona que recibe el paquete');
+      }
+
       let data = {
         _process,
         client: '<%= cliente.id %>',
-        delivery_type: document.querySelector("#delivery_type").value,
+        delivery_type: isCOD ? 'cobro_contra_entrega' : document.querySelector("#delivery_type").value,
         delivery_provider: null,
         direction: document.querySelector("#direction_").value,
         reference: document.querySelector("#reference_").value,
-        phone: document.querySelector("#phone_").value,
+        phone: isCOD ? `${receiverName} - ${rawPhone}`.slice(0, 255) : rawPhone,
         day: document.querySelector("#day_").value,
         time: document.querySelector("#hour_").value,
         delivery_amount,
       }
 
-      if (data.delivery_type == 'delivery') {
+      if (data.delivery_type == 'delivery' || data.delivery_type == 'cobro_contra_entrega') {
         data.delivery_provider = document.querySelector("#delivery_provider").value;
       }
 
       if (data.direction.length < 5) {
         return errorMessage('Coloque una Dirección válida');
-      } else if (data.phone.length < 8) {
+      } else if (rawPhone.length < 8) {
         return errorMessage('Coloque el teléfono de contacto');
       } else if (data.day.length < 10) {
         return errorMessage('Seleccione una fecha válida');

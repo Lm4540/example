@@ -87,6 +87,7 @@
             <div class="card">
               <div class="card-body">
                 <h5 class="card-title" style="cursor: pointer;" onclick="copiarTextoAlPortapapeles('${cli.name}')">${cli.name}</h5>
+                ${sale.delivery_type === 'cobro_contra_entrega' ? '<span class="badge mb-2" style="background-color:#fd7e14; color:#fff;">Cobro contra entrega</span>' : ''}
                 <p>Monto de Envio: (${money_format(sale.delivery_amount)})</p>
                 <p>Telefono: <span style="cursor: pointer;" onclick="copiarTextoAlPortapapeles('${sale.delivery_contact}')">${sale.delivery_contact}</span></p>
                 <p>Direccion para la entrega: <span style="cursor: pointer;" onclick="copiarTextoAlPortapapeles('${sale.delivery_direction}')">${sale.delivery_direction}</span></p>
@@ -303,6 +304,19 @@
                   </tr>`;
         have_problems = true;
 
+      }
+
+      if (client.sale.delivery_type === 'cobro_contra_entrega') {
+        const codTotal = fix_number(Number.parseFloat(client.sale.balance || 0) + Number.parseFloat(client.sale.delivery_amount || 0));
+        const codCollected = fix_number(Number.parseFloat(client.sale.collected || 0));
+        if (client.sale._status !== 'collected' && codCollected < codTotal) {
+          tableBody += `<tr>
+                    <td colspan="4" class="text-center fw-bold" style="font-size: 1.25rem; color: #fd7e14;">
+                      Cobro contra entrega sin pago completo registrado (Cobrado: $${money_format(codCollected)} / Total: $${money_format(codTotal)}) — No se puede facturar aún
+                    </td>
+                  </tr>`;
+          have_problems = true;
+        }
       }
 
       document.querySelector("#order_number").innerHTML = `<a href="/sales/client/view/${client.id}" target="_blank" > ${client.sale.id} </a><br><span onclick="reload_order()" class="badge bg-purple">Recargar</span>`;

@@ -813,6 +813,15 @@ module.exports = {
             raw: true,
         });
 
+        sales = sales.filter(sale => {
+            if (sale.delivery_type === 'cobro_contra_entrega') {
+                const total = Helper.fix_number(Number.parseFloat(sale.balance || 0) + Number.parseFloat(sale.delivery_amount || 0));
+                const collected = Helper.fix_number(Number.parseFloat(sale.collected || 0));
+                return sale._status === 'collected' || (total > 0 && collected >= total);
+            }
+            return true;
+        });
+
 
         let tmp = await Client.findAll({
             where: {
@@ -853,7 +862,7 @@ module.exports = {
                 _status: { [Op.in]: ['closed', 'prepared'] },
                 label: false,
                 reserve_sucursal: req.session.sucursal,
-                delivery_type: 'delivery',
+                delivery_type: { [Op.in]: ['delivery', 'cobro_contra_entrega'] },
             },
             order: [
                 ['createdAt', 'DESC'],
@@ -905,9 +914,24 @@ module.exports = {
             if (sale.invoice_number !== null && sale.invoice_number !== undefined) {
                 return res.json({ status: 'errorMessage', message: 'Orden ya facturada' });
             }
+            if (sale.delivery_type === 'cobro_contra_entrega') {
+                if (sale._status !== 'delivered' && sale._status !== 'collected') {
+                    return res.json({ status: 'errorMessage', message: 'Esta orden es Cobro Contra Entrega y debe estar marcada como Entregada antes de poder facturarse' });
+                }
+                const totalSale = Helper.fix_number(Number.parseFloat(sale.balance || 0) + Number.parseFloat(sale.delivery_amount || 0));
+                const collectedSale = Helper.fix_number(Number.parseFloat(sale.collected || 0));
+                const incomingPos = Array.isArray(data.pos_details)
+                    ? data.pos_details.reduce((acc, p) => Helper.fix_number(acc + (Number.parseFloat(p.amount) || 0)), 0)
+                    : 0;
+                const incomingCash = Number.parseFloat(data.cash) || 0;
+                const effectivePaid = Helper.fix_number(collectedSale + incomingPos + incomingCash);
+                if (sale._status !== 'collected' && effectivePaid < totalSale) {
+                    return res.json({ status: 'errorMessage', message: 'Esta orden es Cobro Contra Entrega y no puede facturarse hasta registrar el pago completo' });
+                }
+            }
 
             //Buscar la sucursal
-            let sucursal = await Sucursal.findByPk(req.session.sucursal);
+            let sucursal = await Sucursal.findByPk(req.session.sucursal || req.session.userSession?.employee?.sucursal);
             //buscar la caja del vendedor
             let caja = req.session.petty_cash !== undefined && req.session.petty_cash !== null
                 ? await PettyCash.findByPk(req.session.petty_cash)

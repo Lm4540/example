@@ -21,6 +21,7 @@ const SalesStatusController = {
         if (!session.employee) {
             return {
                 reservas: {},
+                cod_reservas: {},
                 mayor: {},
                 entregas: {},
                 sellers: {},
@@ -39,6 +40,7 @@ const SalesStatusController = {
         let _sucursal_id = session.employee.sucursal;
         var tmp = await Employee.findAll({ attributes: ['id', 'name'] }),
             reservas = {},
+            cod_reservas = {},
             mayor = {},
             entregas = {},
             mayor_resolved = {},
@@ -76,19 +78,31 @@ const SalesStatusController = {
             order: [['closed_date', 'ASC']],
         });
 
-        totals.reservas = tmp.length;
         let order = 0;
+        let order_cod = 0;
 
         tmp.forEach(sale => {
-            reservas[sale.id] = {
-                sale: sale,
-                details: [],
-                client: clients[sale.client],
-                order,
+            if (sale.delivery_type === 'cobro_contra_entrega') {
+                cod_reservas[sale.id] = {
+                    sale: sale,
+                    details: [],
+                    client: clients[sale.client],
+                    order: order_cod,
+                };
+                order_cod++;
+            } else {
+                reservas[sale.id] = {
+                    sale: sale,
+                    details: [],
+                    client: clients[sale.client],
+                    order,
+                };
+                order++;
             }
-
-            order++;
         });
+
+        totals.reservas = order;
+        totals.cod_reservas = order_cod;
 
         //buscar las ventas que haya que preparar el paquete y las que ya se hayan preparado y no sean mas viejas que un dia
         tmp = await sequelize.query(
@@ -99,7 +113,11 @@ const SalesStatusController = {
         totals.reservas_details = tmp.length;
         tmp.forEach(detail => {
             detail.image = detail.image !== null ? (detail.image.includes('http') ? detail.image : `/upload/images/${detail.image}`) : '/upload/images/image-not-found.png';
-            reservas[detail.sale].details.push(detail);
+            if (cod_reservas[detail.sale] !== undefined) {
+                cod_reservas[detail.sale].details.push(detail);
+            } else if (reservas[detail.sale] !== undefined) {
+                reservas[detail.sale].details.push(detail);
+            }
         });
 
         //buscar las ventas que tengan detalles de mayor que preparar
@@ -214,7 +232,7 @@ const SalesStatusController = {
         });
 
         return {
-            reservas, mayor, entregas, sellers, clients, mayor_resolved, reservas_resolved, totals, providers, prepared, transport, delivery_failed
+            reservas, cod_reservas, mayor, entregas, sellers, clients, mayor_resolved, reservas_resolved, totals, providers, prepared, transport, delivery_failed
         };
     },
 

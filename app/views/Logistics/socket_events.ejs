@@ -60,6 +60,7 @@
     entregas = data.entregas;
     mayor = data.mayor;
     reservas = data.reservas;
+    cod_reservas = data.cod_reservas || {};
     sellers = data.sellers;
     mayor_resolved = data.mayor_resolved;
     reservas_resolved = data.reservas_resolved;
@@ -80,22 +81,31 @@
   socket.on('new_sale', data => {
     if ((data.sale.reserve_sucursal || data.sale.sucursal) == __sucursal) {
       console.log('Recibimos esta venta')
-      totals.reservas += 1;
+      const isCOD = data.sale.delivery_type === 'cobro_contra_entrega';
+      if (isCOD) {
+        totals.cod_reservas = (totals.cod_reservas || 0) + 1;
+        data.order = Object.keys(cod_reservas).length;
+        cod_reservas[data.sale.id] = data;
+      } else {
+        totals.reservas += 1;
+        data.order = Object.keys(reservas).length;
+        reservas[data.sale.id] = data;
+      }
       update_totals();
-      reservas[data.sale.id] = data;
 
-      if (on_screen == 'reservas') {
+      if ((isCOD && on_screen == 'cod_reservas') || (!isCOD && on_screen == 'reservas')) {
         let div = document.createElement('div');
         div.classList.add('col-12', 'col-md-6', 'mb-3');
         div.id = `reservas_sale_${data.sale.id}`;
         let content = `<div class="card card-round">
                      <div class="card-body">
-                        <h5 class="mb-2">${data.client}
+                        <h5 class="mb-2">${getDisplayTitle(data)}
                            <small class="text-info d-block mb-1" style="font-size: 0.85rem;">Vendedor: ${sellers[data.sale.seller] || 'N/A'}</small>
+                           ${codBadge(data.sale)}
                            &nbsp;<span class="badge bg-danger" onclick="paquete_listo(${data.sale.id})">Paquete Listo</span>
                            &nbsp;<span class="badge bg-success" onclick="show_sale(${data.sale.id})">Ver Venta</span>
                         </h5>
-                        <p>${data.sale.delivery_type == 'local' ? 'Retiro en Tienda' : (data.sale.delivery_type == 'delivery' ? 'Entrega (' + providers[data.sale.delivery_provider] +')': 'Entrega (Riveras Group)')}</p>
+                        <p>${formatDeliveryLabel(data.sale)}${isCOD ? '<br><span>Cliente: ' + data.client + '</span>' : ''}</p>
                         <div class="list-group">`;
         //recorrer los detalles de la venta
         data.details.forEach(detail => {
@@ -123,7 +133,8 @@
       if (mayor[data.sale.id] !== undefined) {
         //recorrer los detalles
         mayor[data.sale.id].details.forEach(el => {
-          document.querySelector(`#info_detail_div_${el.id}`).parentNode.removeChild(document.querySelector(`#info_detail_div_${el.id}`));
+          let elDiv = document.querySelector(`#info_detail_div_${el.id}`);
+          if (elDiv && elDiv.parentNode) elDiv.parentNode.removeChild(elDiv);
         });
 
         totals.mayor_details = (totals.mayor_details - mayor[data.sale.id].details.length);
@@ -134,13 +145,26 @@
   });
 
   socket.on('package_ready_success', sale => {
-    if (reservas[sale.id] != undefined) {
+    if (cod_reservas[sale.id] != undefined && cod_reservas[sale.id] != null) {
+      prepared[sale.id] = {
+        sale: cod_reservas[sale.id].sale,
+        client: cod_reservas[sale.id].client,
+      };
+      cod_reservas[sale.id] = null;
+      let card = document.getElementById(`reservas_sale_${sale.id}`);
+      if (card && card.parentNode) card.parentNode.removeChild(card);
+      totals.cod_reservas = Math.max(0, (totals.cod_reservas || 1) - 1);
+      totals.prepared += 1;
+      update_totals();
+      successMessage('Paquete Listo!');
+    } else if (reservas[sale.id] != undefined && reservas[sale.id] != null) {
       prepared[sale.id] = {
         sale: reservas[sale.id].sale,
         client: reservas[sale.id].client,
       };
       reservas[sale.id] = null;
-      document.querySelector("#div_reservas").removeChild(document.getElementById(`reservas_sale_${sale.id}`));
+      let card = document.getElementById(`reservas_sale_${sale.id}`);
+      if (card && card.parentNode) card.parentNode.removeChild(card);
       totals.reservas -= 1;
       totals.prepared += 1;
       update_totals();

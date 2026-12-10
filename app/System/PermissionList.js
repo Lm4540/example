@@ -468,6 +468,12 @@ module.exports = [
         "explication": "Generar DTE Manualmente",
         "group": "DTE",
         "permission": "generar_dte_manuales"
+    },
+    {
+        "name": "Gestionar y ajustar Cobro Contra Entrega",
+        "explication": "Permite ajustar montos de envío y precios de pedidos Cobro Contra Entrega, marcar como entregados o registrar paquetes devueltos",
+        "group": "Ventas",
+        "permission": "adjust_cod_sale_amounts"
     }
 
 

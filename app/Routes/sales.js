@@ -106,6 +106,14 @@ router.get('/my_dashboard/client/:id(\\d+)', SaleController.myDashboard);
 router.get('/my_dashboard/clients', ClientController.myClientsToDataTable);
 router.get('/my_dashboard/clients_select2', ClientController.getMyClientToSelect2);
 
+// Gestión y ajuste rápido de Cobro Contra Entrega
+router.get('/cod_adjust', (req, res, next) => Auth.HasPermission(req, res, next, ['adjust_cod_sale_amounts']), SaleController.codAdjustView);
+router.get('/cod_adjust/history', (req, res, next) => Auth.HasPermission(req, res, next, ['adjust_cod_sale_amounts']), SaleController.codAdjustHistory);
+router.get('/cod_adjust/:id(\\d+)', (req, res, next) => Auth.HasPermission(req, res, next, ['adjust_cod_sale_amounts']), SaleController.codAdjustGetSale);
+router.post('/cod_adjust/:id(\\d+)', (req, res, next) => Auth.HasPermission(req, res, next, ['adjust_cod_sale_amounts']), SaleController.codAdjustSave);
+router.post('/cod_adjust/:id(\\d+)/deliver', (req, res, next) => Auth.HasPermission(req, res, next, ['adjust_cod_sale_amounts']), SaleController.codAdjustDeliver);
+router.post('/cod_adjust/:id(\\d+)/return', (req, res, next) => Auth.HasPermission(req, res, next, ['adjust_cod_sale_amounts']), SaleController.codAdjustReturn);
+
 
 
 

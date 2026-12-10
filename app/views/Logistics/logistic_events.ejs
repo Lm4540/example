@@ -5,6 +5,7 @@
     contador_conexion = 0,
     mayor = {},
     reservas = {},
+    cod_reservas = {},
     clients = {},
     entregas = {},
     mayor_resolved = {},
@@ -24,9 +25,30 @@
     ShowDataModal.toggle();
   }
 
+  const getDisplayTitle = (item) => {
+    if (item && item.sale && item.sale.delivery_type === 'cobro_contra_entrega' && item.sale.delivery_contact) {
+      return item.sale.delivery_contact;
+    }
+    return item ? item.client : '';
+  };
+
+  const codBadge = (sale) => {
+    return sale && sale.delivery_type === 'cobro_contra_entrega'
+      ? `<span class="badge d-inline-block mb-1" style="background-color:#fd7e14; color:#fff;">Cobro contra entrega</span><br>`
+      : '';
+  };
+
+  const formatDeliveryLabel = (sale) => {
+    if (sale.delivery_type == 'local') return 'Retiro en Tienda';
+    if (sale.delivery_type == 'delivery') return 'Entrega (' + (providers[sale.delivery_provider] || '') + ')';
+    if (sale.delivery_type == 'cobro_contra_entrega') return 'Cobro contra entrega (' + (providers[sale.delivery_provider] || '') + ')';
+    return 'Entrega (Riveras Group)';
+  };
+
   const update_totals = () => {
     document.querySelector("#info_total").innerHTML = `${totals.mayor_details} Productos por Mayor`;
     document.querySelector("#reservas_total").innerHTML = `${totals.reservas} Paquetes por armar`;
+    document.querySelector("#cod_reservas_total").innerHTML = `${totals.cod_reservas || 0} Cobro contra entrega`;
     document.querySelector("#total_delivery").innerHTML = `${totals.prepared} Listo para entrega`;
     document.querySelector("#total_trasnport").innerHTML = `${totals.transport} En ruta`;
     // document.querySelector("#total_delivery_failed").innerHTML = `${totals.delivery_failed} Entregas Fallidas`;
@@ -39,6 +61,9 @@
           break;
         case 'reservas':
           show_reservas();
+          break;
+        case 'cod_reservas':
+          show_cod_reservas();
           break;
         case 'delivery':
           show_delivery();
@@ -96,7 +121,7 @@
     delivery_failed_id = sale_id;
     console.log(transport[sale_id]);
     let reg = transport[sale_id];
-    document.querySelector("#notdeliveredTittle").innerHTML = `${reg.client}`;
+    document.querySelector("#notdeliveredTittle").innerHTML = `${getDisplayTitle(reg)}`;
     modalNotDelivered.toggle();
 
   }
@@ -301,25 +326,26 @@
         if (element !== null) {
           let badge = `<br><span class="badge bg-warning" onclick="package_delivered(${element.sale.id}, this)">Marcar Entregado</span>`;
           let _st = element.sale._status == "to_resend" ? `<p class="text-danger" style="font-size: 125%;">Reenvio</p>` : '';
-          if (element.sale.delivery_type == 'delivery') {
+          if (element.sale.delivery_type == 'delivery' || element.sale.delivery_type == 'cobro_contra_entrega') {
             badge = `&nbsp;<span class="badge bg-primary" onclick="package_transport(${element.sale.id})">Entregado a Transportista</span>`;
           }
 
           content += `<div class="col-12 col-md-6 mb-3" id="info_sale_${element.sale.id}">
                          <div class="card card-round">
                             <div class="card-body">${_st}
-                               <h5 class="mb-2">${element.client}
+                               <h5 class="mb-2">${getDisplayTitle(element)}
                                   <small class="text-info d-block mb-1" style="font-size: 0.85rem;">Vendedor: ${sellers[element.sale.seller] || 'N/A'}</small>
+                                  ${codBadge(element.sale)}
                                   ${badge}
                                   &nbsp;<span class="badge bg-success" onclick="show_sale(${element.sale.id})">Ver Venta</span>
                                </h5>`;
           content += `<div>
-                         <p>Tipo de entrega: ${element.sale.delivery_type == 'local' ? 'Retiro en Tienda' : (element.sale.delivery_type == 'delivery' ? 'Entrega (' + providers[element.sale.delivery_provider] +')': 'Entrega (Riveras Group)')}</p>
+                         <p>Tipo de entrega: ${formatDeliveryLabel(element.sale)}</p>
     
                          <p>Direccion de Entrega: ${element.sale.delivery_direction}</p>
                          <p>Referencia: ${element.sale.delivery_instructions}</p>
     
-                         <p>Contacto de Entrega: ${element.sale.delivery_contact}</p>
+                         <p>${element.sale.delivery_type === 'cobro_contra_entrega' ? 'Cliente: ' + element.client : 'Contacto de Entrega: ' + element.sale.delivery_contact}</p>
                          <p>Fecha: ${format_date(element.sale.delivery_date, false)} a las ${element.sale.delivery_time}</p>
                          <p>Total: $${money_format(Number.parseFloat(element.sale.balance) + Number.parseFloat(element.sale.delivery_amount))}</p>
                       </div>`;
@@ -349,22 +375,26 @@
       keys.forEach(index => {
         element = transport[index];
         if (element !== null) {
-          let badge = `<br><span class="badge bg-warning" onclick="package_delivered(${element.sale.id}, this)">Marcar Entregado</span>`;
-          badge += `&nbsp;<span class="badge bg-danger" onclick="delivery_failed_process(${element.sale.id})">Entrega fallida</span>`;
+          let badge = '';
+          if (element.sale.delivery_type !== 'cobro_contra_entrega') {
+            badge = `<br><span class="badge bg-warning" onclick="package_delivered(${element.sale.id}, this)">Marcar Entregado</span>`;
+            badge += `&nbsp;<span class="badge bg-danger" onclick="delivery_failed_process(${element.sale.id})">Entrega fallida</span>`;
+          }
           content += `<div class="col-12 col-md-6 mb-3" id="info_sale_${element.sale.id}">
                          <div class="card card-round">
                             <div class="card-body">
-                               <h5 class="mb-2">${element.client}
+                               <h5 class="mb-2">${getDisplayTitle(element)}
                                   <small class="text-info d-block mb-1" style="font-size: 0.85rem;">Vendedor: ${sellers[element.sale.seller] || 'N/A'}</small>
+                                  ${codBadge(element.sale)}
                                   ${badge}
                                   &nbsp;<span class="badge bg-success" onclick="show_sale(${element.sale.id})">Ver Venta</span>
                                </h5>`;
           content += `<div>
-                         <p>Tipo de entrega: ${element.sale.delivery_type == 'local' ? 'Retiro en Tienda' : (element.sale.delivery_type == 'delivery' ? 'Entrega (' + providers[element.sale.delivery_provider] +')': 'Entrega (Riveras Group)')}</p>
+                         <p>Tipo de entrega: ${formatDeliveryLabel(element.sale)}</p>
     
                          <p>Direccion de Entrega: ${element.sale.delivery_direction}</p>
                          <p>Referencia: ${element.sale.delivery_instructions}</p>
-                         <p>Contacto de Entrega: ${element.sale.delivery_contact}</p>
+                         <p>${element.sale.delivery_type === 'cobro_contra_entrega' ? 'Cliente: ' + element.client : 'Contacto de Entrega: ' + element.sale.delivery_contact}</p>
                          <p>Fecha: ${format_date(element.sale.delivery_date, false)} a las ${element.sale.delivery_time}</p>
                          <p>Total: $${money_format(Number.parseFloat(element.sale.balance) + Number.parseFloat(element.sale.delivery_amount))}</p>
                       </div>`;
@@ -381,6 +411,68 @@
 
   const show_list = () => {
     window.open('/inventory/productReserveList', '_blank').focus();
+  }
+
+  const show_cod_reservas = () => {
+    document.querySelector("#div_reservas").style.display = 'flex';
+    document.querySelector("#div_info").style.display = 'none';
+    document.querySelector("#div_delivery").style.display = 'none';
+    on_screen = 'cod_reservas';
+    document.querySelector("#div_reservas").innerHTML = '';
+
+    let arreglo = [];
+    let keys = Object.keys(cod_reservas || {});
+    if (keys.length > 0) {
+      keys.forEach(index => {
+        element = cod_reservas[index];
+        if (element !== null) {
+          let content = '';
+          content += `<div class="col-12 col-md-6 mb-3" id="reservas_sale_${element.sale.id}">
+                         <div class="card card-round">
+                            <div class="card-body">
+                               <h5 class="mb-2">${getDisplayTitle(element)} <br>
+                                  <small class="text-info d-block mb-1" style="font-size: 0.85rem;">Vendedor: ${sellers[element.sale.seller] || 'N/A'}</small>
+                                  ${codBadge(element.sale)}
+                                  (Producto $${money_format(element.sale.balance)} + Envio $${money_format(element.sale.delivery_amount)}) <br>
+                                  &nbsp;<span class="badge bg-danger" onclick="paquete_listo(${element.sale.id})">Paquete Listo</span>
+                                  <span class="badge bg-success" onclick="charge_iframe('/sales/view/${element.sale.id}')">Ver Venta</span>
+                               </h5>
+                               <p>
+                                ${formatDeliveryLabel(element.sale)}<br>${element.sale.delivery_direction || ''}
+                                <br><span>Cliente: ${element.client}</span>
+                                <br><span class="text-danger">Referencia: ${element.sale.delivery_instructions || ''}</span>
+                                <br><span class="text-warning">Cerrado el ${element.sale.closed_date != null ? format_date(element.sale.closed_date, true) : ""}</span>
+                               </p>
+                               <div class="list-group">`;
+          element.details.forEach(detail => {
+            content += `<span class="list-group-item list-group-item-action py-3 lh-sm">
+                         <div class="d-flex justify-content-start">
+                            <img src="${detail.image}" alt="product_image" width="75px;" onclick="show_image(this.src)">
+                            <div class="ml-3">
+                               <span>${detail.description} ($${detail.price} c/u) &nbsp;
+                                  <span class="badge bg-blue" onclick="charge_iframe('/inventory/product/view/${detail.product}')">Ver producto</span>
+                               </span>
+                               <br><span>${detail.cant} ${detail.cant > 1 ? 'Unidades Vendidas' : 'Unidad vendida'}</span>
+                               <br><span>${detail.reserved} ${detail.reserved > 1 ? 'Unidades Reservadas' : 'Unidad Reservada'} <br> ${detail.ready} ${detail.ready > 1 ? 'Unidades Revisadas' : 'Unidad Revisada'} </span>
+                            </div>
+                         </div>
+                      </span>`;
+          });
+          content += `</div>
+                            </div>
+                         </div>
+                      </div>`;
+          arreglo[element.order] = content;
+        }
+      });
+      let acumulador = '';
+      arreglo.forEach(e => {
+        if (e !== undefined) acumulador += e;
+      });
+      document.querySelector("#div_reservas").innerHTML = acumulador;
+    } else {
+      createToast('rose', 'No hay paquetes Cobro contra entrega pendientes');
+    }
   }
 
   const show_reservas = () => {
@@ -465,7 +557,7 @@
     document.querySelector("#nd_delivery_type").addEventListener('change', e => {
       document.querySelector("#nd_direction_").disabled = false;
 
-      if (e.target.value == 'delivery') {
+      if (e.target.value == 'delivery' || e.target.value == 'cobro_contra_entrega') {
         document.querySelector("#nd_delivery_provider").disabled = false;
         document.querySelector("#nd_delivery_amount").value = 4.55;
         document.querySelector("#nd_direction_").focus();

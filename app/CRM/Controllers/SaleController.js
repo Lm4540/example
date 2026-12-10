@@ -4021,6 +4021,377 @@ const SaleController = {
                 message: error.message || 'Error al revertir el pago'
             });
         }
+    },
+
+    codAdjustView: async (req, res, next) => {
+        try {
+            let sales = await Sale.findAll({
+                where: {
+                    delivery_type: 'cobro_contra_entrega',
+                    _status: { [Op.notIn]: ['revoked', 'process'] },
+                    invoice_type: { [Op.is]: null },
+                },
+                order: [['id', 'DESC']]
+            });
+
+            let clientIds = [...new Set(sales.map(s => s.client))];
+            let clientsRaw = clientIds.length > 0
+                ? await Client.findAll({ where: { id: { [Op.in]: clientIds } }, raw: true })
+                : [];
+            let clients = {};
+            clientsRaw.forEach(c => { clients[c.id] = c.name; });
+
+            let employeesRaw = await Employee.findAll({ attributes: ['id', 'name'], raw: true });
+            let sellers = {};
+            employeesRaw.forEach(e => { sellers[e.id] = e.name; });
+
+            let sucursalsRaw = await Sucursal.findAll({ raw: true });
+            let sucursals = {};
+            sucursalsRaw.forEach(s => { sucursals[s.id] = s.abreviation || s.name; });
+
+            let providersRaw = await Provider.findAll({ where: { type: 'transport' }, raw: true });
+            let providers = {};
+            providersRaw.forEach(p => { providers[p.id] = p.name; });
+
+            return res.render('CRM/Sales/codAdjust', {
+                pageTitle: 'Gestión de Cobro Contra Entrega',
+                sales,
+                clients,
+                sellers,
+                sucursals,
+                providers,
+                status
+            });
+        } catch (error) {
+            console.error(error);
+            return next(error);
+        }
+    },
+
+    codAdjustGetSale: async (req, res) => {
+        try {
+            let sale = await Sale.findByPk(req.params.id);
+            if (!sale) {
+                return res.json({ status: 'errorMessage', message: 'Venta no encontrada' });
+            }
+            if (sale.delivery_type !== 'cobro_contra_entrega') {
+                return res.json({ status: 'errorMessage', message: 'Esta venta no es Cobro Contra Entrega' });
+            }
+            let details = await SaleDetail.findAll({
+                where: { sale: sale.id },
+                order: [['id', 'ASC']]
+            });
+            let client = await Client.findByPk(sale.client, { attributes: ['id', 'name', 'phone', 'NRC', 'NIT_DUI', 'isRetentionAgent', 'classification'] });
+            let provider = sale.delivery_provider ? await Provider.findByPk(sale.delivery_provider, { attributes: ['id', 'name'] }) : null;
+
+            return res.json({
+                status: 'success',
+                sale,
+                details,
+                client,
+                provider
+            });
+        } catch (error) {
+            console.error(error);
+            return res.json({ status: 'errorMessage', message: error.message || 'Error al cargar el pedido' });
+        }
+    },
+
+    codAdjustSave: async (req, res) => {
+        try {
+            let sale = await Sale.findByPk(req.params.id);
+            if (!sale) {
+                return res.json({ status: 'errorMessage', message: 'Venta no encontrada' });
+            }
+            if (sale.delivery_type !== 'cobro_contra_entrega') {
+                return res.json({ status: 'errorMessage', message: 'Solo se pueden ajustar ventas Cobro Contra Entrega desde esta sección' });
+            }
+            if (sale.locked || sale.invoice_number !== null || sale.invoice_type !== null) {
+                return res.json({ status: 'errorMessage', message: 'Esta venta ya fue facturada o bloqueada y no puede ajustarse' });
+            }
+            if (sale._status === 'revoked') {
+                return res.json({ status: 'errorMessage', message: 'Esta venta está anulada' });
+            }
+
+            let newDeliveryAmount = Number.parseFloat(req.body.delivery_amount);
+            if (Number.isNaN(newDeliveryAmount) || newDeliveryAmount < 0) {
+                return res.json({ status: 'errorMessage', message: 'El monto de envío no es válido' });
+            }
+
+            let incomingDetails = Array.isArray(req.body.details) ? req.body.details : [];
+            let priceByDetailId = {};
+            for (let i = 0; i < incomingDetails.length; i++) {
+                let d = incomingDetails[i];
+                let parsedPrice = Number.parseFloat(d.price);
+                if (Number.isNaN(parsedPrice) || parsedPrice < 0) {
+                    return res.json({ status: 'errorMessage', message: 'Uno de los precios ingresados no es válido' });
+                }
+                priceByDetailId[Number(d.id)] = Helper.fix_number(parsedPrice);
+            }
+
+            let result = await sequelize.transaction(async (t) => {
+                let details = await SaleDetail.findAll({
+                    where: { sale: sale.id },
+                    transaction: t
+                });
+
+                let oldTotal = Helper.fix_number(Number.parseFloat(sale.balance || 0) + Number.parseFloat(sale.delivery_amount || 0));
+                let newBalance = 0.00;
+
+                for (let i = 0; i < details.length; i++) {
+                    let dt = details[i];
+                    if (priceByDetailId[dt.id] !== undefined) {
+                        dt.price = priceByDetailId[dt.id];
+                        await dt.save({ transaction: t });
+                    }
+                    newBalance = Helper.fix_number(newBalance + Helper.fix_number(Number.parseInt(dt.cant) * Number.parseFloat(dt.price)));
+                }
+
+                sale.delivery_amount = Helper.fix_number(newDeliveryAmount);
+                sale.balance = newBalance;
+
+                let newTotal = Helper.fix_number(sale.balance + sale.delivery_amount);
+                if (sale._status === 'delivered' && sale.collected > 0 && sale.collected >= newTotal) {
+                    sale._status = 'collected';
+                }
+                await sale.save({ transaction: t });
+
+                const ClientObservation = require('../Models/ClientObservation');
+                await ClientObservation.create({
+                    client: sale.client,
+                    createdBy: req.session?.userSession?.shortName || 'Sistema',
+                    observation: `<p>Ajuste de montos Cobro Contra Entrega (Pedido #${sale.id}): Total anterior $${Helper.money_format(oldTotal)} → Nuevo total $${Helper.money_format(newTotal)} (Productos: $${Helper.money_format(sale.balance)}, Envío: $${Helper.money_format(sale.delivery_amount)})</p>`
+                }, { transaction: t });
+
+                return { sale, newTotal };
+            });
+
+            return res.json({
+                status: 'success',
+                message: 'Montos ajustados correctamente',
+                data: result
+            });
+        } catch (error) {
+            console.error(error);
+            return res.json({ status: 'errorMessage', message: error.message || 'Error al guardar ajustes' });
+        }
+    },
+
+    codAdjustDeliver: async (req, res) => {
+        try {
+            let sale = await Sale.findByPk(req.params.id);
+            if (!sale) {
+                return res.json({ status: 'errorMessage', message: 'Venta no encontrada' });
+            }
+            if (sale.delivery_type !== 'cobro_contra_entrega') {
+                return res.json({ status: 'errorMessage', message: 'Esta venta no es Cobro Contra Entrega' });
+            }
+            if (sale._status !== 'transport') {
+                return res.json({ status: 'errorMessage', message: 'Solo se pueden marcar como entregados los pedidos que se encuentran En Ruta' });
+            }
+
+            const SalesStatusController = require('../../Logistics/Controllers/SalesStatusController');
+            let result = await SalesStatusController.pakage_delivered(sale.id, req.session.userSession);
+            if (result.status === 'success') {
+                return res.json({
+                    status: 'success',
+                    message: 'Pedido marcado como entregado correctamente',
+                    sale: result.data
+                });
+            }
+            return res.json({
+                status: 'errorMessage',
+                message: result.message || 'No se pudo marcar el pedido como entregado'
+            });
+        } catch (error) {
+            console.error(error);
+            return res.json({ status: 'errorMessage', message: error.message || 'Error al marcar como entregado' });
+        }
+    },
+
+    codAdjustReturn: async (req, res) => {
+        try {
+            let invoice = await Sale.findByPk(req.params.id);
+            if (!invoice) {
+                return res.json({ status: 'errorMessage', message: 'Venta no encontrada' });
+            }
+            if (invoice.delivery_type !== 'cobro_contra_entrega') {
+                return res.json({ status: 'errorMessage', message: 'Esta venta no es Cobro Contra Entrega' });
+            }
+
+            let openReqDetails = await sequelize.query(
+                `SELECT * FROM inventory_requisition_detail WHERE requisition in (select id from inventory_requisition where _status = "open") and sale_detail in (SELECT id FROM crm_sale_detail WHERE sale = :sale_id);`,
+                { replacements: { sale_id: invoice.id }, type: QueryTypes.SELECT }
+            );
+            if (openReqDetails.length > 0) {
+                return res.json({
+                    status: 'errorMessage',
+                    message: 'Antes de anular libera los detalles solicitados en traslado'
+                });
+            }
+
+            if (invoice._status !== 'transport' || invoice.delivered_by !== null) {
+                return res.json({
+                    status: 'errorMessage',
+                    message: 'Solo se pueden marcar como devueltos los pedidos que se encuentran En Ruta'
+                });
+            }
+
+            if (invoice.collected > 0.00) {
+                return res.json({
+                    status: 'errorMessage',
+                    message: 'No se puede anular esta venta porque tiene pagos asignados, reasigne o revierta los pagos primero'
+                });
+            }
+            if (invoice.invoice_number !== null || invoice.invoice_type !== null) {
+                return res.json({
+                    status: 'errorMessage',
+                    message: 'No se puede anular esta venta porque ya fue facturada'
+                });
+            }
+
+            let reason = (req.body.reason && String(req.body.reason).trim().length > 0)
+                ? String(req.body.reason).trim()
+                : 'Paquete devuelto - Cobro contra entrega';
+
+            const ClientObservation = require('../Models/ClientObservation');
+
+            return await sequelize.transaction(async (t) => {
+                await ClientObservation.create({
+                    client: invoice.client,
+                    createdBy: req.session?.userSession?.shortName || 'Sistema',
+                    observation: `Paquete devuelto (Cobro Contra Entrega): Se liberó el pedido #${invoice.id} de $${Helper.money_format(Helper.fix_number(invoice.balance + invoice.delivery_amount))}. Motivo: ${reason}`,
+                }, { transaction: t });
+
+                invoice._status = 'revoked';
+                invoice.revoked_at = new Date();
+                invoice.revoked_reason = reason;
+                invoice.collected = 0.00;
+                invoice.cost = 0.00;
+                invoice.payments = null;
+                invoice.in_report = false;
+                await invoice.save({ transaction: t });
+
+                let details = await SaleDetail.findAll({
+                    where: { sale: invoice.id },
+                    transaction: t
+                });
+
+                for (let index = 0; index < details.length; index++) {
+                    let detail = details[index];
+                    let reserves = await StockReserve.findAll({
+                        where: { saleId: detail.id },
+                        transaction: t
+                    });
+
+                    for (let a = 0; a < reserves.length; a++) {
+                        let reserve = reserves[a];
+                        let stock = await Stock.findOne({
+                            where: {
+                                sucursal: reserve.sucursal,
+                                product: reserve.product
+                            },
+                            transaction: t
+                        });
+                        if (stock) {
+                            stock.reserved -= reserve.cant;
+                            await stock.save({ transaction: t });
+                        }
+
+                        let product = await Product.findByPk(reserve.product, { transaction: t });
+                        if (product) {
+                            product.reserved -= reserve.cant;
+                            await product.save({ transaction: t });
+                        }
+                        await reserve.destroy({ transaction: t });
+                    }
+
+                    detail.delivered = 0;
+                    detail.reserved = 0;
+                    detail.ready = 0;
+                    await detail.save({ transaction: t });
+                }
+
+                return res.json({
+                    status: 'success',
+                    message: 'Paquete marcado como devuelto: venta anulada y existencias liberadas',
+                    invoice
+                });
+            });
+        } catch (error) {
+            console.error(error);
+            return res.json({
+                status: 'errorMessage',
+                message: error.message || 'Error interno al anular el pedido'
+            });
+        }
+    },
+
+    codAdjustHistory: async (req, res) => {
+        try {
+            let init = req.query.init;
+            let end = req.query.end;
+            if (!init || !end) {
+                return res.json({ status: 'errorMessage', message: 'Debe seleccionar fecha de inicio y fecha fin' });
+            }
+
+            let startDate = new Date(`${init} 00:00:00`);
+            let endDate = new Date(`${end} 23:59:59`);
+            if (isNaN(startDate.getTime()) || isNaN(endDate.getTime())) {
+                return res.json({ status: 'errorMessage', message: 'Formato de fecha no válido' });
+            }
+
+            let sales = await Sale.findAll({
+                where: {
+                    delivery_type: 'cobro_contra_entrega',
+                    [Op.or]: [
+                        {
+                            _status: 'collected',
+                            invoice_type: { [Op.not]: null }
+                        },
+                        {
+                            _status: 'revoked'
+                        }
+                    ],
+                    updatedAt: {
+                        [Op.between]: [startDate, endDate]
+                    }
+                },
+                order: [['id', 'DESC']]
+            });
+
+            let clientIds = [...new Set(sales.map(s => s.client))];
+            let clientsRaw = clientIds.length > 0
+                ? await Client.findAll({ where: { id: { [Op.in]: clientIds } }, raw: true })
+                : [];
+            let clients = {};
+            clientsRaw.forEach(c => { clients[c.id] = c.name; });
+
+            let employeesRaw = await Employee.findAll({ attributes: ['id', 'name'], raw: true });
+            let sellers = {};
+            employeesRaw.forEach(e => { sellers[e.id] = e.name; });
+
+            let sucursalsRaw = await Sucursal.findAll({ raw: true });
+            let sucursals = {};
+            sucursalsRaw.forEach(s => { sucursals[s.id] = s.abreviation || s.name; });
+
+            let providersRaw = await Provider.findAll({ where: { type: 'transport' }, raw: true });
+            let providers = {};
+            providersRaw.forEach(p => { providers[p.id] = p.name; });
+
+            return res.json({
+                status: 'success',
+                sales,
+                clients,
+                sellers,
+                sucursals,
+                providers,
+                statusLabels: status
+            });
+        } catch (error) {
+            console.error(error);
+            return res.json({ status: 'errorMessage', message: error.message || 'Error al consultar histórico' });
+        }
     }
 
 };

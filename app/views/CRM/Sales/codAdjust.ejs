@@ -1,0 +1,1058 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <%- include('../../Layouts/Head.ejs') %>
+  <style>
+    .badge-cod {
+      background-color: #fd7e14;
+      color: #fff;
+    }
+    .text-cod-orange {
+      color: #fd7e14 !important;
+    }
+    .price-input {
+      max-width: 120px;
+    }
+    #codTabs.nav-tabs {
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      gap: 1rem;
+    }
+    #codTabs.nav-tabs .nav-link {
+      background-color: transparent !important;
+      border: none !important;
+      border-bottom: 2px solid transparent !important;
+      color: inherit;
+      opacity: 0.8;
+      padding: 0.65rem 1rem;
+    }
+    #codTabs.nav-tabs .nav-link:hover {
+      opacity: 1;
+      border-bottom-color: rgba(110, 168, 254, 0.45) !important;
+    }
+    #codTabs.nav-tabs .nav-link.active {
+      background-color: transparent !important;
+      border: none !important;
+      border-bottom: 2px solid #7aa2ff !important;
+      opacity: 1;
+    }
+    body.dark #codTabs.nav-tabs .nav-link,
+    body.dark-mode #codTabs.nav-tabs .nav-link {
+      color: #ffffff !important;
+    }
+  </style>
+</head>
+
+<body class="<%= darkMode %>">
+  <%- include('../../Layouts/SideBar.ejs') %>
+  <div id="main">
+    <%- include('../../Layouts/NavBar.ejs') %>
+    <div class="main-content container-fluid">
+      <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+        <div>
+          <h3 class="mb-0">
+            
+            Gestión de Paquetes Cobro Contra Entrega
+          </h3>
+          <small class="text-muted">Puede ajustar rápidamente monto de envío o precios unitarios, marcar paquetes entregados, devoluciones, cobrar y factura desde aquí.</small>
+        </div>
+        <span class="badge badge-cod fs-6 px-3 py-2" id="codPendingCountBadge"><%= sales.length %> Pedidos pendientes</span>
+      </div>
+
+      <!-- Pestañas -->
+      <ul class="nav nav-tabs mb-3" id="codTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+          <button class="nav-link active fw-bold" id="tab-pending-btn" data-bs-toggle="tab" data-bs-target="#tab-pending" type="button" role="tab">
+            <i class="fas fa-clock me-1"></i> Pedidos Pendientes
+          </button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button class="nav-link fw-bold" id="tab-history-btn" data-bs-toggle="tab" data-bs-target="#tab-history" type="button" role="tab">
+            <i class="fas fa-history me-1"></i> Historial Cobro Contra Entrega
+          </button>
+        </li>
+      </ul>
+
+      <div class="tab-content" id="codTabsContent">
+        <!-- PESTAÑA 1: PENDIENTES -->
+        <div class="tab-pane fade show active" id="tab-pending" role="tabpanel">
+          <div class="card mb-3">
+            <div class="card-body py-3">
+              <div class="row g-2 align-items-center">
+                <div class="col-12 col-md-6">
+                  <input type="text" id="codSearchInput" class="form-control" placeholder="Buscar por #ID, cliente, persona que recibe, vendedor...">
+                </div>
+                <div class="col-12 col-md-4">
+                  <select id="codStatusFilter" class="form-control">
+                    <option value="all">Todos los estados</option>
+                    <option value="closed">Cerrado</option>
+                    <option value="prepared">Paquete Preparado</option>
+                    <option value="transport">En Ruta</option>
+                    <option value="delivered">Entregado</option>
+                    <option value="collected">Pago Recibido</option>
+                    <option value="delivery_failed">Entrega Fallida</option>
+                    <option value="to_resend">Marcado para reenvio</option>
+                  </select>
+                </div>
+                <div class="col-12 col-md-2 text-end">
+                  <button class="btn btn-outline-secondary w-100" onclick="window.location.reload()">
+                    <i class="fas fa-sync-alt"></i> Actualizar
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-body table-responsive">
+              <table class="table table-sm table-bordered table-hover align-middle" id="codTable">
+                <thead>
+                  <tr class="text-center">
+                    <th>ID</th>
+                    <th>Cliente / Recibe</th>
+                    <th>Vendedor</th>
+                    <th>Sucursal</th>
+                    <th>Estado</th>
+                    <th>Productos</th>
+                    <th>Envío</th>
+                    <th>Total</th>
+                    <th>Cobrado</th>
+                    <th>Acciones</th>
+                  </tr>
+                </thead>
+                <tbody id="codPendingTbody">
+                  <% if (sales.length === 0) { %>
+                  <tr id="codEmptyRow">
+                    <td colspan="10" class="text-center py-4 text-muted">No hay pedidos Cobro Contra Entrega por procesar.</td>
+                  </tr>
+                  <% } else { %>
+                  <% sales.forEach(sale => {
+                    const totalVenta = Helper.fix_number(Number.parseFloat(sale.balance || 0) + Number.parseFloat(sale.delivery_amount || 0));
+                    const cobrado = Helper.fix_number(Number.parseFloat(sale.collected || 0));
+                    const pendiente = Helper.fix_number(totalVenta - cobrado);
+                    const clientName = clients[sale.client] || ('Cliente #' + sale.client);
+                    const sellerName = sellers[sale.seller] || ('Vendedor #' + sale.seller);
+                    const searchText = `${sale.id} ${clientName} ${sale.delivery_contact || ''} ${sellerName} ${sale.delivery_direction || ''}`.toLowerCase();
+                    let statusClass = 'text-warning fw-bold';
+                    if (sale._status === 'delivered' || sale._status === 'collected') {
+                      statusClass = 'text-success fw-bold';
+                    } else if (sale._status === 'transport') {
+                      statusClass = 'text-cod-orange fw-bold';
+                    } else if (sale._status === 'revoked' || sale._status === 'delivery_failed') {
+                      statusClass = 'text-danger fw-bold';
+                    }
+                  %>
+                  <tr class="text-center cod-row" id="cod_row_<%= sale.id %>" data-sale-id="<%= sale.id %>" data-search="<%= searchText %>" data-status="<%= sale._status %>">
+                    <td class="fw-bold">#<%= sale.id %></td>
+                    <td class="text-start">
+                      <a href="/sales/client/view/<%= sale.client %>" target="_blank" class="fw-bold"><%= clientName %></a>
+                      <br>
+                      <span class="badge badge-cod">Cobro contra entrega</span>
+                      <% if (sale.delivery_contact) { %>
+                      <br><small class="text-info">Recibe: <%= sale.delivery_contact %></small>
+                      <% } %>
+                      <% if (sale.delivery_provider && providers[sale.delivery_provider]) { %>
+                      <br><small class="text-muted"><%= providers[sale.delivery_provider] %></small>
+                      <% } %>
+                    </td>
+                    <td><%= sellerName %></td>
+                    <td>
+                      <%= sucursals[sale.sucursal] || sale.sucursal %>
+                      <% if (sale.reserve_sucursal && sale.reserve_sucursal != sale.sucursal) { %>
+                      <br><span class="badge bg-info">Despacha: <%= sucursals[sale.reserve_sucursal] || sale.reserve_sucursal %></span>
+                      <% } %>
+                    </td>
+                    <td class="cod-col-status">
+                      <span class="<%= statusClass %>"><%= status[sale._status] || sale._status %></span>
+                    </td>
+                    <td class="cod-col-balance">$<%= Helper.money_format(sale.balance) %></td>
+                    <td class="cod-col-delivery">$<%= Helper.money_format(sale.delivery_amount) %></td>
+                    <td class="fw-bold cod-col-total">$<%= Helper.money_format(totalVenta) %></td>
+                    <td class="cod-col-collected">
+                      <span class="<%= pendiente <= 0 ? 'text-success fw-bold' : 'text-warning' %>">$<%= Helper.money_format(cobrado) %></span>
+                      <% if (pendiente > 0) { %>
+                      <br><small class="text-danger">Pend.: $<%= Helper.money_format(pendiente) %></small>
+                      <% } else { %>
+                      <br><span class="text-success fw-bold">Listo para facturar</span>
+                      <% } %>
+                      <% if (sale._status === 'delivered' || sale._status === 'collected') { %>
+                      <div class="mt-1">
+                        <button type="button" class="btn btn-sm btn-outline-success" onclick="openCodPosModal(<%= sale.id %>, this)">
+                          <i class="fas fa-cash-register"></i> Cobrar / Facturar
+                        </button>
+                      </div>
+                      <% } %>
+                    </td>
+                    <td>
+                      <button type="button" class="btn btn-sm btn-primary mb-1" onclick="openCodModal(<%= sale.id %>, this)">
+                        <i class="fas fa-sliders-h"></i> Ajustar / Gestionar
+                      </button>
+                      <a href="/sales/view/<%= sale.id %>" target="_blank" class="btn btn-sm btn-outline-secondary mb-1">Ver</a>
+                    </td>
+                  </tr>
+                  <% }) %>
+                  <% } %>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- PESTAÑA 2: HISTÓRICO -->
+        <div class="tab-pane fade" id="tab-history" role="tabpanel">
+          <div class="card mb-3">
+            <div class="card-body py-3">
+              <div class="row g-2 align-items-end">
+                <div class="col-12 col-md-4">
+                  <label for="histInitDate" class="form-label mb-1">Desde</label>
+                  <input type="date" id="histInitDate" class="form-control">
+                </div>
+                <div class="col-12 col-md-4">
+                  <label for="histEndDate" class="form-label mb-1">Hasta</label>
+                  <input type="date" id="histEndDate" class="form-control">
+                </div>
+                <div class="col-12 col-md-4">
+                  <button type="button" class="btn btn-primary w-100" id="btnSearchHistory" onclick="searchCodHistory(this)">
+                    <i class="fas fa-search me-1"></i> Buscar Historial
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-body table-responsive">
+              <table class="table table-sm table-bordered table-hover align-middle">
+                <thead>
+                  <tr class="text-center">
+                    <th>ID</th>
+                    <th>Cliente / Recibe</th>
+                    <th>Vendedor</th>
+                    <th>Sucursal</th>
+                    <th>Estado</th>
+                    <th>Productos</th>
+                    <th>Envío</th>
+                    <th>Total</th>
+                    <th>Cobrado</th>
+                    <th>Documento / Acciones</th>
+                  </tr>
+                </thead>
+                <tbody id="codHistoryTbody">
+                  <tr>
+                    <td colspan="10" class="text-center py-4 text-muted">Seleccione un rango de fechas y presione <b>Buscar Historial</b>.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <%- include('../../Layouts/Footer.ejs') %>
+  </div>
+
+  <!-- Modal de Ajuste y Gestión COD -->
+  <div class="modal fade" id="codAdjustModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <div>
+            <h5 class="modal-title mb-0" id="codModalTitle">Pedido #</h5>
+            
+          </div>
+          <i class="fas fa-times" style="font-size: 1.2rem; cursor:pointer;" data-bs-dismiss="modal" aria-label="Close"></i>
+        </div>
+        <div class="modal-body">
+          <div class="row mb-3">
+            <div class="col-md-6">
+              <p class="mb-1"><b>Cliente:</b> <span id="codClientName"></span></p>
+              <p class="mb-1"><b>Recibe / Contacto:</b> <span id="codContact"></span></p>
+              <p class="mb-1"><b>Dirección:</b> <span id="codDirection"></span></p>
+            </div>
+            <div class="col-md-6">
+              <p class="mb-1"><b>Transportista:</b> <span id="codProvider"></span></p>
+              <p class="mb-1"><b>Estado actual:</b> <span id="codStatusBadge"></span></p>
+              <p class="mb-1"><b>Cobrado registrado:</b> <span id="codCollected" class="fw-bold text-success"></span></p>
+            </div>
+          </div>
+
+          <div class="row align-items-end mb-3 p-2 rounded border">
+            <div class="col-md-4">
+              <label for="codDeliveryAmount" class="form-label fw-bold">Costo de Envío ($)</label>
+              <input type="number" step="0.01" min="0" id="codDeliveryAmount" class="form-control" oninput="recalcCodTotals()">
+            </div>
+            <div class="col-md-8 text-md-end mt-2 mt-md-0">
+              <div>Subtotal Productos: <b id="codProductsTotal">$0.00</b></div>
+              <div class="fs-5">Nuevo Total: <b id="codGrandTotal" class="text-primary">$0.00</b> <small id="codDiffLabel" class="ms-2"></small></div>
+            </div>
+          </div>
+
+          <div class="table-responsive">
+            <table class="table table-sm table-bordered align-middle">
+              <thead>
+                <tr class="text-center">
+                  <th>Producto</th>
+                  <th style="width: 90px;">Cantidad</th>
+                  <th style="width: 140px;">Precio Unit. ($)</th>
+                  <th style="width: 110px;">Subtotal</th>
+                </tr>
+              </thead>
+              <tbody id="codDetailsBody"></tbody>
+            </table>
+          </div>
+          <small class="text-muted"><i class="fas fa-info-circle"></i> Solo se permite ajustar el costo de envío y el precio unitario de los productos. Las cantidades no pueden modificarse.</small>
+        </div>
+        <div class="modal-footer d-flex justify-content-between flex-wrap gap-2">
+          <div class="d-flex gap-2 flex-wrap">
+            <button type="button" class="btn btn-danger" id="btnCodReturn" onclick="returnCodPackage(this)">
+              <i class="fas fa-undo-alt"></i> Paquete Devuelto
+            </button>
+            <button type="button" class="btn btn-success" id="btnCodDeliver" onclick="deliverCodPackage(this)">
+              <i class="fas fa-check-circle"></i> Marcar Entregado
+            </button>
+          </div>
+          <div class="d-flex gap-2">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+            <button type="button" class="btn btn-primary" id="btnCodSave" onclick="saveCodAdjust(this)">
+              <i class="fas fa-save"></i> Guardar Ajustes
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de Registro de Pago y Facturación (mismo endpoint /pos) -->
+  <div class="modal fade" id="codPosModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title mb-0" id="codPosModalTitle">Cobrar y Facturar Pedido #</h5>
+          <i class="fas fa-times" style="font-size: 1.2rem; cursor:pointer;" data-bs-dismiss="modal" aria-label="Close"></i>
+        </div>
+        <div class="modal-body">
+          <div id="codPosResultArea" style="display:none;" class="text-center py-4"></div>
+
+          <div id="codPosFormArea">
+            <div class="row mb-3">
+              <div class="col-md-6">
+                <p class="mb-1"><b>Cliente:</b> <span id="posClientName"></span></p>
+                <p class="mb-1"><b>Recibe:</b> <span id="posContact"></span></p>
+              </div>
+              <div class="col-md-6 text-md-end">
+                <p class="mb-1">Total Pedido: <b id="posTotalLabel">$0.00</b></p>
+                <p class="mb-1">Pagos Anteriores: <b id="posOldPaysLabel" class="text-success">$0.00</b></p>
+                <p class="mb-0 fs-5">Restante por Pagar: <b id="posRestanteLabel" class="text-danger">$0.00</b></p>
+                <p class="mb-0" id="posVueltoWrapper" style="display:none;">Cambio / Vuelto: <b id="posVueltoLabel" class="text-info">$0.00</b></p>
+              </div>
+            </div>
+
+            <input type="hidden" id="posDteType" value="01">
+            <input type="hidden" id="posExento" value="no">
+            <input type="hidden" id="posRetencion" value="no">
+
+            <!-- Pago en Efectivo -->
+            <div class="row g-2 mb-3">
+              <div class="col-md-6">
+                <label for="posCashAmount" class="form-label fw-bold">Efectivo Recibido ($)</label>
+                <input type="number" step="0.01" min="0" value="0.00" id="posCashAmount" class="form-control" oninput="recalcPosTotals()">
+              </div>
+            </div>
+
+            <!-- Otros Pagos (Transferencia / Tarjeta / Bitcoin) -->
+            <div class="p-2 rounded border mb-3">
+              <h6 class="fw-bold mb-2">Agregar Pago (Transferencia / Depósito / Tarjeta / Bitcoin)</h6>
+              <div class="row g-2 align-items-end">
+                <div class="col-md-3">
+                  <label for="posPayType" class="form-label mb-1">Forma de Pago</label>
+                  <select id="posPayType" class="form-control form-control-sm">
+                    <option value="05" selected>Transferencia / Deposito</option>
+                    <option value="02">Tarjeta Débito</option>
+                    <option value="03">Tarjeta Crédito</option>
+                    <option value="11">Bitcoin</option>
+                  </select>
+                </div>
+                <div class="col-md-2">
+                  <label for="posPayAmount" class="form-label mb-1">Monto ($)</label>
+                  <input type="number" step="0.01" min="0" value="0.00" id="posPayAmount" class="form-control form-control-sm">
+                </div>
+                <div class="col-md-2">
+                  <label for="posPayBank" class="form-label mb-1">Banco</label>
+                  <input type="text" id="posPayBank" class="form-control form-control-sm" placeholder="Ej. Agrícola">
+                </div>
+                <div class="col-md-3">
+                  <label for="posPayRef" class="form-label mb-1">Referencia</label>
+                  <input type="text" id="posPayRef" class="form-control form-control-sm" placeholder="N° Referencia">
+                </div>
+                <div class="col-md-2">
+                  <label for="posPayDate" class="form-label mb-1">Fecha</label>
+                  <input type="date" id="posPayDate" class="form-control form-control-sm">
+                </div>
+                <div class="col-12 text-end mt-2">
+                  <button type="button" class="btn btn-sm btn-outline-primary" id="btnAddCodPosPay" onclick="addCodPosPay()">
+                    <i class="fas fa-plus"></i> Agregar Pago
+                  </button>
+                </div>
+              </div>
+
+              <div class="table-responsive mt-2">
+                <table class="table table-sm table-bordered mb-0">
+                  <thead>
+                    <tr class="text-center">
+                      <th>Tipo</th>
+                      <th>Monto</th>
+                      <th>Banco</th>
+                      <th>Referencia</th>
+                      <th>Fecha</th>
+                      <th></th>
+                    </tr>
+                  </thead>
+                  <tbody id="posPaysTbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+          <button type="button" class="btn btn-success" id="btnCodPosSubmit" onclick="processCodPosOrder(this)">
+            <i class="fas fa-file-invoice-dollar"></i> Registrar Pago y Facturar
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de Confirmación de Entrega -->
+  <div class="modal fade" id="codConfirmDeliverModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title"><i class="fas fa-check-circle text-success me-1"></i> Confirmar Entrega</h5>
+          <i class="fas fa-times" style="font-size: 1.2rem; cursor:pointer;" data-bs-dismiss="modal" aria-label="Close"></i>
+        </div>
+        <div class="modal-body">
+          <p class="mb-2">¿Confirma marcar el pedido <b id="confirmDeliverSaleId">#</b> como <span class="text-success fw-bold">Entregado</span>?</p>
+          <p class="text-muted small mb-0">Esta acción dará salida a las existencias reservadas del inventario y habilitará el pedido para cobro y facturación.</p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button type="button" class="btn btn-success" id="btnConfirmDeliverExec" onclick="confirmDeliverCodPackage(this)">
+            <i class="fas fa-check-circle"></i> Sí, Marcar Entregado
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</body>
+
+<%- include('../../Layouts/Scripts.ejs') %>
+<script>
+  const codModal = new bootstrap.Modal(document.getElementById('codAdjustModal'), {});
+  const codPosModal = new bootstrap.Modal(document.getElementById('codPosModal'), {});
+  const codConfirmDeliverModal = new bootstrap.Modal(document.getElementById('codConfirmDeliverModal'), {});
+
+  const STATUS_LABELS = <%- JSON.stringify(status) %>;
+  const locks = {};
+
+  let currentCodSale = null;
+  let currentCodOriginalTotal = 0;
+
+  let posTransaction = null;
+  let posPayCounter = 1;
+
+  const getStatusClass = (st) => {
+    if (st === 'delivered' || st === 'collected') return 'text-success fw-bold';
+    if (st === 'transport') return 'text-cod-orange fw-bold';
+    if (st === 'revoked' || st === 'delivery_failed') return 'text-danger fw-bold';
+    return 'text-warning fw-bold';
+  };
+
+  const renderStatusLabel = (st) => {
+    const label = STATUS_LABELS[st] || st;
+    return `<span class="${getStatusClass(st)}">${label}</span>`;
+  };
+
+  const updatePendingBadgeCount = () => {
+    const rows = document.querySelectorAll('#codPendingTbody tr.cod-row');
+    document.getElementById('codPendingCountBadge').innerText = `${rows.length} Pedidos pendientes de facturar`;
+    if (rows.length === 0 && !document.getElementById('codEmptyRow')) {
+      document.getElementById('codPendingTbody').innerHTML = `<tr id="codEmptyRow"><td colspan="10" class="text-center py-4 text-muted">No hay pedidos Cobro Contra Entrega pendientes de facturar.</td></tr>`;
+    }
+  };
+
+  const filterCodTable = () => {
+    const q = document.getElementById('codSearchInput').value.trim().toLowerCase();
+    const st = document.getElementById('codStatusFilter').value;
+    document.querySelectorAll('.cod-row').forEach(row => {
+      const matchText = row.dataset.search.includes(q);
+      const matchStatus = (st === 'all') || (row.dataset.status === st);
+      row.style.display = (matchText && matchStatus) ? '' : 'none';
+    });
+  };
+
+  document.getElementById('codSearchInput').addEventListener('input', filterCodTable);
+  document.getElementById('codStatusFilter').addEventListener('change', filterCodTable);
+
+  // Inicializar fechas del histórico: primer día del mes actual y fecha actual
+  (() => {
+    const now = new Date();
+    const yyyy = now.getFullYear();
+    const mm = String(now.getMonth() + 1).padStart(2, '0');
+    const dd = String(now.getDate()).padStart(2, '0');
+    document.getElementById('histInitDate').value = `${yyyy}-${mm}-01`;
+    document.getElementById('histEndDate').value = `${yyyy}-${mm}-${dd}`;
+  })();
+
+  // ================= MODAL DE AJUSTE / GESTIÓN =================
+  const openCodModal = async (saleId, triggerBtn) => {
+    if (locks.openAdjust) return;
+    locks.openAdjust = true;
+    if (triggerBtn) triggerBtn.disabled = true;
+
+    try {
+      const res = await fetch(`/sales/cod_adjust/${saleId}`, { credentials: 'same-origin' });
+      const data = await res.json();
+      if (data.status !== 'success') {
+        return errorMessage(data.message || 'No se pudo cargar el pedido');
+      }
+
+      currentCodSale = data.sale;
+      currentCodOriginalTotal = fix_number(Number(data.sale.balance || 0) + Number(data.sale.delivery_amount || 0));
+
+      document.getElementById('codModalTitle').innerText = `Ajuste Pedido #${data.sale.id}`;
+      document.getElementById('codClientName').innerText = data.client ? data.client.name : ('Cliente #' + data.sale.client);
+      document.getElementById('codContact').innerText = data.sale.delivery_contact || 'N/A';
+      document.getElementById('codDirection').innerText = data.sale.delivery_direction || 'N/A';
+      document.getElementById('codProvider').innerText = data.provider ? data.provider.name : 'N/A';
+      document.getElementById('codStatusBadge').innerHTML = renderStatusLabel(data.sale._status);
+      document.getElementById('codCollected').innerText = `$${money_format(data.sale.collected || 0)}`;
+      document.getElementById('codDeliveryAmount').value = Number(data.sale.delivery_amount || 0).toFixed(2);
+
+      let html = '';
+      data.details.forEach(dt => {
+        const sub = fix_number(Number(dt.cant) * Number(dt.price));
+        html += `<tr>
+          <td>${dt.description}</td>
+          <td class="text-center fw-bold">${dt.cant}</td>
+          <td class="text-center">
+            <input type="number" step="0.01" min="0" class="form-control form-control-sm text-end mx-auto price-input cod-detail-price"
+              data-detail-id="${dt.id}" data-cant="${dt.cant}" value="${Number(dt.price).toFixed(2)}" oninput="recalcCodTotals()">
+          </td>
+          <td class="text-end fw-bold cod-detail-sub" id="cod_sub_${dt.id}">$${money_format(sub)}</td>
+        </tr>`;
+      });
+      document.getElementById('codDetailsBody').innerHTML = html;
+
+      const isInTransport = data.sale._status === 'transport' && data.sale.delivered_by === null;
+      document.getElementById('btnCodDeliver').style.display = isInTransport ? 'inline-block' : 'none';
+      document.getElementById('btnCodDeliver').disabled = false;
+      document.getElementById('btnCodReturn').style.display = (isInTransport && Number(data.sale.collected || 0) === 0) ? 'inline-block' : 'none';
+      document.getElementById('btnCodReturn').disabled = false;
+      document.getElementById('btnCodSave').disabled = false;
+
+      recalcCodTotals();
+      codModal.show();
+    } catch (err) {
+      console.error(err);
+      errorMessage('Error al cargar los detalles del pedido');
+    } finally {
+      locks.openAdjust = false;
+      if (triggerBtn) triggerBtn.disabled = false;
+    }
+  };
+
+  const recalcCodTotals = () => {
+    let prodTotal = 0;
+    document.querySelectorAll('.cod-detail-price').forEach(inp => {
+      const cant = Number.parseInt(inp.dataset.cant) || 0;
+      const price = Number.parseFloat(inp.value) || 0;
+      const sub = fix_number(cant * price);
+      prodTotal = fix_number(prodTotal + sub);
+      const subEl = document.getElementById(`cod_sub_${inp.dataset.detailId}`);
+      if (subEl) subEl.innerText = `$${money_format(sub)}`;
+    });
+
+    const deliv = Number.parseFloat(document.getElementById('codDeliveryAmount').value) || 0;
+    const grand = fix_number(prodTotal + deliv);
+    const diff = fix_number(grand - currentCodOriginalTotal);
+
+    document.getElementById('codProductsTotal').innerText = `$${money_format(prodTotal)}`;
+    document.getElementById('codGrandTotal').innerText = `$${money_format(grand)}`;
+    const diffEl = document.getElementById('codDiffLabel');
+    if (diff === 0) {
+      diffEl.innerHTML = '<span class="text-muted">(Sin cambio)</span>';
+    } else if (diff > 0) {
+      diffEl.innerHTML = `<span class="text-success">(+$${money_format(diff)})</span>`;
+    } else {
+      diffEl.innerHTML = `<span class="text-danger">(-$${money_format(Math.abs(diff))})</span>`;
+    }
+  };
+
+  const updateRowInDOM = (sale) => {
+    const row = document.getElementById(`cod_row_${sale.id}`);
+    if (!row) return;
+    const totalVenta = fix_number(Number.parseFloat(sale.balance || 0) + Number.parseFloat(sale.delivery_amount || 0));
+    const cobrado = fix_number(Number.parseFloat(sale.collected || 0));
+    const pendiente = fix_number(totalVenta - cobrado);
+
+    row.dataset.status = sale._status;
+    row.querySelector('.cod-col-status').innerHTML = renderStatusLabel(sale._status);
+    row.querySelector('.cod-col-balance').innerText = `$${money_format(sale.balance)}`;
+    row.querySelector('.cod-col-delivery').innerText = `$${money_format(sale.delivery_amount)}`;
+    row.querySelector('.cod-col-total').innerText = `$${money_format(totalVenta)}`;
+    const canBill = (sale._status === 'delivered' || sale._status === 'collected');
+    row.querySelector('.cod-col-collected').innerHTML = `
+      <span class="${pendiente <= 0 ? 'text-success fw-bold' : 'text-warning'}">$${money_format(cobrado)}</span>
+      ${pendiente > 0
+        ? `<br><small class="text-danger">Pend.: $${money_format(pendiente)}</small>`
+        : `<br><span class="text-success fw-bold">Listo para facturar</span>`}
+      ${canBill ? `<div class="mt-1">
+        <button type="button" class="btn btn-sm btn-outline-success" onclick="openCodPosModal(${sale.id}, this)">
+          <i class="fas fa-cash-register"></i> Cobrar / Facturar
+        </button>
+      </div>` : ''}`;
+    filterCodTable();
+  };
+
+  const removeRowFromDOM = (saleId) => {
+    const row = document.getElementById(`cod_row_${saleId}`);
+    if (row && row.parentNode) row.parentNode.removeChild(row);
+    updatePendingBadgeCount();
+  };
+
+  const saveCodAdjust = async (btn) => {
+    if (!currentCodSale || locks.saveAdjust) return;
+    const delivery_amount = Number.parseFloat(document.getElementById('codDeliveryAmount').value);
+    if (Number.isNaN(delivery_amount) || delivery_amount < 0) {
+      return errorMessage('El costo de envío no es válido');
+    }
+
+    const details = [];
+    let invalid = false;
+    document.querySelectorAll('.cod-detail-price').forEach(inp => {
+      const price = Number.parseFloat(inp.value);
+      if (Number.isNaN(price) || price < 0) invalid = true;
+      details.push({ id: Number(inp.dataset.detailId), price });
+    });
+    if (invalid) return errorMessage('Verifica los precios unitarios ingresados');
+
+    locks.saveAdjust = true;
+    btn.disabled = true;
+    const originalHtml = btn.innerHTML;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Guardando...';
+
+    try {
+      const response = await fetch(`/sales/cod_adjust/${currentCodSale.id}`, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ delivery_amount, details })
+      });
+      const res = await response.json();
+      if (res.status === 'success') {
+        successMessage(res.message || 'Ajustes guardados');
+        if (res.data && res.data.sale) {
+          currentCodSale = res.data.sale;
+          updateRowInDOM(res.data.sale);
+        }
+        codModal.hide();
+      } else {
+        errorMessage(res.message || 'No se pudieron guardar los ajustes');
+      }
+    } catch (err) {
+      console.error(err);
+      errorMessage('Error de conexión al guardar los ajustes');
+    } finally {
+      locks.saveAdjust = false;
+      btn.disabled = false;
+      btn.innerHTML = originalHtml;
+    }
+  };
+
+  const deliverCodPackage = () => {
+    if (!currentCodSale || locks.deliverCod) return;
+    document.getElementById('confirmDeliverSaleId').innerText = `#${currentCodSale.id}`;
+    const execBtn = document.getElementById('btnConfirmDeliverExec');
+    execBtn.disabled = false;
+    execBtn.innerHTML = '<i class="fas fa-check-circle"></i> Sí, Marcar Entregado';
+    codConfirmDeliverModal.show();
+  };
+
+  const confirmDeliverCodPackage = async (btn) => {
+    if (!currentCodSale || locks.deliverCod) return;
+
+    locks.deliverCod = true;
+    btn.disabled = true;
+    const mainDeliverBtn = document.getElementById('btnCodDeliver');
+    if (mainDeliverBtn) mainDeliverBtn.disabled = true;
+    const originalHtml = btn.innerHTML;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Procesando...';
+
+    try {
+      const response = await fetch(`/sales/cod_adjust/${currentCodSale.id}/deliver`, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({})
+      });
+      const res = await response.json();
+      if (res.status === 'success') {
+        successMessage(res.message || 'Pedido marcado como entregado');
+        codConfirmDeliverModal.hide();
+        if (res.sale) {
+          currentCodSale = res.sale;
+          updateRowInDOM(res.sale);
+          document.getElementById('codStatusBadge').innerHTML = renderStatusLabel(res.sale._status);
+        }
+        document.getElementById('btnCodDeliver').style.display = 'none';
+        document.getElementById('btnCodReturn').style.display = 'none';
+      } else {
+        errorMessage(res.message || 'No se pudo marcar como entregado');
+      }
+    } catch (err) {
+      console.error(err);
+      errorMessage('Error de conexión al marcar como entregado');
+    } finally {
+      locks.deliverCod = false;
+      btn.disabled = false;
+      if (mainDeliverBtn) mainDeliverBtn.disabled = false;
+      btn.innerHTML = originalHtml;
+    }
+  };
+
+  const returnCodPackage = async (btn) => {
+    if (!currentCodSale || locks.returnCod) return;
+    const reason = prompt(`Motivo de devolución del paquete #${currentCodSale.id} (se anulará la venta y se liberarán las existencias):`, 'Paquete devuelto - Cobro contra entrega');
+    if (reason === null) return;
+
+    locks.returnCod = true;
+    btn.disabled = true;
+    const originalHtml = btn.innerHTML;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Anulando...';
+
+    try {
+      const response = await fetch(`/sales/cod_adjust/${currentCodSale.id}/return`, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reason })
+      });
+      const res = await response.json();
+      if (res.status === 'success') {
+        successMessage(res.message || 'Paquete devuelto y existencias liberadas');
+        removeRowFromDOM(currentCodSale.id);
+        codModal.hide();
+      } else {
+        errorMessage(res.message || 'No se pudo anular el pedido');
+      }
+    } catch (err) {
+      console.error(err);
+      errorMessage('Error de conexión al anular el pedido');
+    } finally {
+      locks.returnCod = false;
+      btn.disabled = false;
+      btn.innerHTML = originalHtml;
+    }
+  };
+
+  // ================= MODAL DE PAGO Y FACTURACIÓN (ENDPOINT /pos) =================
+  const openCodPosModal = async (saleId, triggerBtn) => {
+    if (locks.openPos) return;
+    locks.openPos = true;
+    if (triggerBtn) triggerBtn.disabled = true;
+
+    try {
+      const res = await fetch(`/sales/cod_adjust/${saleId}`, { credentials: 'same-origin' });
+      const data = await res.json();
+      if (data.status !== 'success') {
+        return errorMessage(data.message || 'No se pudo cargar la orden');
+      }
+
+      const sale = data.sale;
+      if (sale._status !== 'delivered' && sale._status !== 'collected') {
+        return errorMessage('El pedido debe estar marcado como Entregado antes de poder cobrarlo y facturarlo');
+      }
+      const client = data.client;
+      const originalTotal = fix_number(Number(sale.balance || 0) + Number(sale.delivery_amount || 0));
+      const oldPays = fix_number(Number(sale.collected || 0));
+
+      posTransaction = {
+        client: sale.client,
+        order_number: sale.id,
+        original_total: originalTotal,
+        total: originalTotal,
+        old_pays: oldPays,
+        pos: 0.00,
+        cash: 0.00,
+        pos_details: [],
+        dte_type: '01',
+        exento: false,
+        calcular_retencion: false
+      };
+      posPayCounter = 1;
+
+      document.getElementById('codPosResultArea').style.display = 'none';
+      document.getElementById('codPosResultArea').innerHTML = '';
+      document.getElementById('codPosFormArea').style.display = 'block';
+      document.getElementById('btnCodPosSubmit').style.display = 'inline-block';
+      document.getElementById('btnCodPosSubmit').disabled = false;
+      document.getElementById('btnCodPosSubmit').innerHTML = '<i class="fas fa-file-invoice-dollar"></i> Registrar Pago y Facturar';
+
+      document.getElementById('codPosModalTitle').innerText = `Cobrar y Facturar Pedido #${sale.id}`;
+      document.getElementById('posClientName').innerText = client ? client.name : ('Cliente #' + sale.client);
+      document.getElementById('posContact').innerText = sale.delivery_contact || 'N/A';
+
+      document.getElementById('posDteType').value = '01';
+      document.getElementById('posExento').value = 'no';
+      document.getElementById('posRetencion').value = 'no';
+      document.getElementById('posCashAmount').value = '0.00';
+
+      const pending = Math.max(0, fix_number(originalTotal - oldPays));
+      document.getElementById('posPayAmount').value = pending.toFixed(2);
+      document.getElementById('posPayBank').value = '';
+      document.getElementById('posPayRef').value = '';
+      document.getElementById('posPayDate').value = new Date().toISOString().split('T')[0];
+      document.getElementById('posPaysTbody').innerHTML = '';
+
+      recalcPosTotals();
+      codPosModal.show();
+    } catch (err) {
+      console.error(err);
+      errorMessage('Error al cargar la orden para facturación');
+    } finally {
+      locks.openPos = false;
+      if (triggerBtn) triggerBtn.disabled = false;
+    }
+  };
+
+  const recalcPosTotals = () => {
+    if (!posTransaction) return;
+    const isExento = document.getElementById('posExento').value === 'si';
+    const calcRet = !isExento && document.getElementById('posRetencion').value === 'si';
+
+    let total = posTransaction.original_total;
+    if (isExento) {
+      total = fix_number(total / 1.13);
+    } else if (calcRet && (total / 1.13) >= 100) {
+      const ret = fix_number((total / 1.13) * 0.01);
+      total = fix_number(total - ret);
+    }
+    posTransaction.total = total;
+
+    const cashInput = Number.parseFloat(document.getElementById('posCashAmount').value) || 0;
+    const restante = fix_number(total - posTransaction.old_pays - posTransaction.pos - cashInput);
+
+    document.getElementById('posTotalLabel').innerText = `$${money_format(total)}`;
+    document.getElementById('posOldPaysLabel').innerText = `$${money_format(posTransaction.old_pays)}`;
+
+    if (restante > 0) {
+      document.getElementById('posRestanteLabel').innerText = `$${money_format(restante)}`;
+      document.getElementById('posRestanteLabel').className = 'text-danger';
+      document.getElementById('posVueltoWrapper').style.display = 'none';
+    } else {
+      document.getElementById('posRestanteLabel').innerText = `$0.00`;
+      document.getElementById('posRestanteLabel').className = 'text-success';
+      if (restante < 0) {
+        document.getElementById('posVueltoWrapper').style.display = 'block';
+        document.getElementById('posVueltoLabel').innerText = `$${money_format(Math.abs(restante))}`;
+      } else {
+        document.getElementById('posVueltoWrapper').style.display = 'none';
+      }
+    }
+  };
+
+  const addCodPosPay = () => {
+    if (!posTransaction) return;
+    const typeEl = document.getElementById('posPayType');
+    const amount = Number.parseFloat(document.getElementById('posPayAmount').value);
+    const bank = document.getElementById('posPayBank').value.trim();
+    const reference = document.getElementById('posPayRef').value.trim();
+    const date = document.getElementById('posPayDate').value;
+
+    if (Number.isNaN(amount) || amount <= 0) return errorMessage('Ingrese un monto válido mayor a 0');
+    if (bank === '') return errorMessage('Por favor, escriba el banco donde se recibe el pago');
+    if (reference === '') return errorMessage('Por favor, escriba la referencia del pago');
+
+    const id = posPayCounter++;
+    const pay = {
+      id,
+      type: typeEl.value,
+      option: typeEl.options[typeEl.selectedIndex].text,
+      amount: fix_number(amount),
+      bank,
+      reference,
+      date,
+      fecha: date
+    };
+
+    posTransaction.pos_details.push(pay);
+    posTransaction.pos = fix_number(posTransaction.pos + pay.amount);
+
+    const tr = document.createElement('tr');
+    tr.id = `cod_pos_pay_${id}`;
+    tr.className = 'text-center';
+    tr.innerHTML = `
+      <td>${pay.option}</td>
+      <td>$${money_format(pay.amount)}</td>
+      <td>${pay.bank}</td>
+      <td>${pay.reference}</td>
+      <td>${pay.date}</td>
+      <td><button type="button" class="btn btn-sm btn-danger py-0 px-2" onclick="removeCodPosPay(${id})">X</button></td>`;
+    document.getElementById('posPaysTbody').appendChild(tr);
+
+    document.getElementById('posPayAmount').value = '0.00';
+    document.getElementById('posPayBank').value = '';
+    document.getElementById('posPayRef').value = '';
+    recalcPosTotals();
+  };
+
+  const removeCodPosPay = (id) => {
+    if (!posTransaction) return;
+    const idx = posTransaction.pos_details.findIndex(p => p.id === id);
+    if (idx !== -1) {
+      posTransaction.pos = fix_number(posTransaction.pos - posTransaction.pos_details[idx].amount);
+      posTransaction.pos_details.splice(idx, 1);
+    }
+    const tr = document.getElementById(`cod_pos_pay_${id}`);
+    if (tr && tr.parentNode) tr.parentNode.removeChild(tr);
+    recalcPosTotals();
+  };
+
+  const processCodPosOrder = async (btn) => {
+    if (!posTransaction || locks.posSubmit) return;
+
+    recalcPosTotals();
+    const cashInput = Number.parseFloat(document.getElementById('posCashAmount').value) || 0;
+    const restante = fix_number(posTransaction.total - cashInput - posTransaction.old_pays - posTransaction.pos);
+
+    if (restante > 0) {
+      return errorMessage(`El pago aún no cubre el total del pedido. Falta: $${money_format(restante)}`);
+    }
+
+    locks.posSubmit = true;
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Procesando...';
+
+    const payload = {
+      ...posTransaction,
+      dte_type: document.getElementById('posDteType').value,
+      exento: document.getElementById('posExento').value === 'si',
+      calcular_retencion: document.getElementById('posExento').value !== 'si' && document.getElementById('posRetencion').value === 'si',
+      cash: restante > 0 ? cashInput : fix_number(cashInput - Math.abs(restante))
+    };
+
+    try {
+      const response = await fetch('/pos', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await response.json();
+
+      if (data.status === 'success') {
+        successMessage(data.message || 'DTE generado con éxito');
+        removeRowFromDOM(posTransaction.order_number);
+
+        document.getElementById('codPosFormArea').style.display = 'none';
+        document.getElementById('btnCodPosSubmit').style.display = 'none';
+        document.getElementById('codPosResultArea').style.display = 'block';
+        document.getElementById('codPosResultArea').innerHTML = `
+          <h4 class="text-success mb-3"><i class="fas fa-check-circle"></i> DTE: ${data.json.codigo} generada con éxito</h4>
+          <a href="/pos/viewDTE/${data.json.id}" target="_blank" class="btn btn-outline-primary me-2">Ver DTE</a>
+          <a href="/pos/getJson/${data.json.id}" target="_blank" class="btn btn-outline-secondary">Descargar DTE.json</a>
+        `;
+      } else {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-file-invoice-dollar"></i> Registrar Pago y Facturar';
+        errorMessage(data.message || 'No se pudo facturar la orden');
+      }
+    } catch (err) {
+      console.error(err);
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fas fa-file-invoice-dollar"></i> Registrar Pago y Facturar';
+      errorMessage('Error de conexión al procesar la facturación');
+    } finally {
+      locks.posSubmit = false;
+    }
+  };
+
+  // ================= PESTAÑA 2: HISTÓRICO POR FECHAS (FETCH) =================
+  const searchCodHistory = async (btn) => {
+    if (locks.searchHistory) return;
+    const init = document.getElementById('histInitDate').value;
+    const end = document.getElementById('histEndDate').value;
+    if (!init || !end) {
+      return errorMessage('Seleccione la fecha Desde y Hasta para buscar el histórico');
+    }
+
+    locks.searchHistory = true;
+    btn.disabled = true;
+    const originalHtml = btn.innerHTML;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Buscando...';
+
+    try {
+      const response = await fetch(`/sales/cod_adjust/history?init=${encodeURIComponent(init)}&end=${encodeURIComponent(end)}`, {
+        credentials: 'same-origin'
+      });
+      const res = await response.json();
+      if (res.status !== 'success') {
+        return errorMessage(res.message || 'Error al consultar el histórico');
+      }
+
+      const tbody = document.getElementById('codHistoryTbody');
+      if (!res.sales || res.sales.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="10" class="text-center py-4 text-muted">No se encontraron pedidos finalizados o revocados en ese rango de fechas.</td></tr>`;
+        return;
+      }
+
+      let html = '';
+      res.sales.forEach(sale => {
+        const totalVenta = fix_number(Number.parseFloat(sale.balance || 0) + Number.parseFloat(sale.delivery_amount || 0));
+        const cobrado = fix_number(Number.parseFloat(sale.collected || 0));
+        const clientName = res.clients[sale.client] || ('Cliente #' + sale.client);
+        const sellerName = res.sellers[sale.seller] || ('Vendedor #' + sale.seller);
+        const sucLabel = res.sucursals[sale.sucursal] || sale.sucursal;
+        const dispLabel = (sale.reserve_sucursal && sale.reserve_sucursal != sale.sucursal)
+          ? `<br><span class="badge bg-info">Despacha: ${res.sucursals[sale.reserve_sucursal] || sale.reserve_sucursal}</span>`
+          : '';
+        const dteBtn = (sale.invoice_type === 'dte' && sale.invoice_number)
+          ? `<a href="/pos/viewDTE/${sale.invoice_number}" target="_blank" class="btn btn-sm btn-outline-success mb-1">Ver DTE</a> `
+          : '';
+
+        html += `<tr class="text-center">
+          <td class="fw-bold">#${sale.id}</td>
+          <td class="text-start">
+            <a href="/sales/client/view/${sale.client}" target="_blank" class="fw-bold">${clientName}</a>
+            <br><span class="badge badge-cod">Cobro contra entrega</span>
+            ${sale.delivery_contact ? `<br><small class="text-info">Recibe: ${sale.delivery_contact}</small>` : ''}
+            ${sale.delivery_provider && res.providers[sale.delivery_provider] ? `<br><small class="text-muted">${res.providers[sale.delivery_provider]}</small>` : ''}
+          </td>
+          <td>${sellerName}</td>
+          <td>${sucLabel}${dispLabel}</td>
+          <td>${renderStatusLabel(sale._status)}</td>
+          <td>$${money_format(sale.balance)}</td>
+          <td>$${money_format(sale.delivery_amount)}</td>
+          <td class="fw-bold">$${money_format(totalVenta)}</td>
+          <td class="text-success fw-bold">$${money_format(cobrado)}</td>
+          <td>
+            ${dteBtn}
+            <a href="/sales/view/${sale.id}" target="_blank" class="btn btn-sm btn-outline-secondary mb-1">Ver Venta</a>
+          </td>
+        </tr>`;
+      });
+      tbody.innerHTML = html;
+    } catch (err) {
+      console.error(err);
+      errorMessage('Error de conexión al cargar el histórico');
+    } finally {
+      locks.searchHistory = false;
+      btn.disabled = false;
+      btn.innerHTML = originalHtml;
+    }
+  };
+</script>
+
+</html>

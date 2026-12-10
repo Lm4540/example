@@ -44,7 +44,7 @@ const Sale = sequelize.define('Sale', {
         defaultValue: 'minor',
     },
     delivery_type: {
-        type: DataTypes.ENUM('local', 'local_delivery', 'delivery', 'percel'),
+        type: DataTypes.ENUM('local', 'local_delivery', 'delivery', 'percel', 'cobro_contra_entrega'),
         defaultValue: 'local',
     },
     delivery_direction: DataTypes.STRING(500),

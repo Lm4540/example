@@ -239,6 +239,8 @@ module.exports = (io, socket) => {
             var cliente = await Client.findByPk(data.client);
             if (cliente == null) {
                 _io.to(group_identification).emit("close_sale_error", { errorMessage: 'Client no found', _process: data._process });
+            } else if (data.delivery_type == 'cobro_contra_entrega' && !cliente.proccess_client) {
+                _io.to(group_identification).emit("close_sale_error", { errorMessage: 'Las ventas Cobro Contraentrega solo pueden cerrarse en clientes de proceso', _process: data._process });
             } else {
                 var sale = await Sale.findOne({
                     where: {
@@ -279,7 +281,7 @@ module.exports = (io, socket) => {
                                     sale.delivery_amount = data.delivery_amount;
                                     sale.closed_date = new Date();
 
-                                    if (data.delivery_type == 'delivery') {
+                                    if (data.delivery_type == 'delivery' || data.delivery_type == 'cobro_contra_entrega') {
                                         sale.delivery_provider = data.delivery_provider;
                                     }
                                     await sale.save({ transaction: t });
