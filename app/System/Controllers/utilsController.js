@@ -833,6 +833,92 @@ const UtilsController = {
         return res.json({
             status: 'errorMessage', message: "No tienes permiso para realizar esta operación"
         });
+    },
+
+    apply_discount_10: async (req, res) => {
+        try {
+            const session = req.session.userSession;
+            const saleId = req.body.sale;
+            if (!saleId) {
+                return res.json({ status: 'errorMessage', message: 'Venta no especificada' });
+            }
+
+            const sale = await Sale.findByPk(saleId);
+            if (!sale) {
+                return res.json({ status: 'errorMessage', message: 'Venta no encontrada' });
+            }
+            if (sale._status !== 'process') {
+                return res.json({ status: 'errorMessage', message: 'Solo se puede aplicar descuento a una venta abierta (en proceso)' });
+            }
+            if (sale.locked || sale.invoice_number !== null || sale.invoice_type !== null) {
+                return res.json({ status: 'errorMessage', message: 'Esta venta ya está bloqueada o facturada' });
+            }
+
+            const client = await Client.findByPk(sale.client);
+            if (client && client.seller !== session?.employee?.id && !session?.permission?.includes('update_sales_of_another_user')) {
+                return res.json({ status: 'errorMessage', message: 'No tienes permiso para modificar esta venta' });
+            }
+
+            const details = await SaleDetail.findAll({ where: { sale: sale.id } });
+            if (details.length === 0) {
+                return res.json({ status: 'errorMessage', message: 'La venta no tiene productos agregados' });
+            }
+
+            const productIds = [...new Set(details.map(d => d.product).filter(Boolean))];
+            const productsRaw = await Product.findAll({
+                where: { id: { [Op.in]: productIds } }
+            });
+            const productsMap = {};
+            productsRaw.forEach(p => { productsMap[p.id] = p; });
+
+            // Verificar que TODOS los productos estén a su precio de mayoreo o más
+            for (let i = 0; i < details.length; i++) {
+                const dt = details[i];
+                const prod = productsMap[dt.product];
+                if (!prod) {
+                    return res.json({
+                        status: 'errorMessage',
+                        message: `El detalle "${dt.description}" no está vinculado a un producto del inventario`
+                    });
+                }
+                const detailPrice = Helper.fix_number(Number.parseFloat(dt.price));
+                const majorPrice = Helper.fix_number(Number.parseFloat(prod.major_price));
+                if (detailPrice < majorPrice) {
+                    return res.json({
+                        status: 'errorMessage',
+                        message: `No se puede aplicar el descuento: "${dt.description}" está a $${Helper.money_format(detailPrice)}, menor al precio de mayoreo ($${Helper.money_format(majorPrice)}). Todos los productos deben estar al precio de mayoreo o superior.`
+                    });
+                }
+            }
+
+            const result = await sequelize.transaction(async (t) => {
+                let newBalance = 0.00;
+                for (let i = 0; i < details.length; i++) {
+                    const dt = details[i];
+                    const discountedPrice = Helper.fix_number(Number.parseFloat(dt.price) * 0.90);
+                    dt.price = discountedPrice;
+                    await dt.save({ transaction: t });
+                    newBalance = Helper.fix_number(newBalance + Helper.fix_number(Number.parseInt(dt.cant) * discountedPrice));
+                }
+
+                sale.balance = newBalance;
+                await sale.save({ transaction: t });
+                return { balance: sale.balance, details };
+            });
+
+            return res.json({
+                status: 'success',
+                message: 'Descuento del 10% aplicado correctamente',
+                balance: result.balance,
+                details: result.details
+            });
+        } catch (error) {
+            console.error(error);
+            return res.json({
+                status: 'errorMessage',
+                message: error.message || 'Error al aplicar el descuento del 10%'
+            });
+        }
     }
 };
 

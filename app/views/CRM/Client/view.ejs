@@ -91,6 +91,9 @@
                 <span class="badge bg-info" style="cursor:pointer" onclick="modalReserveOtherSucursal.toggle()">Agregar producto (<%= reserveSucursalObj ? reserveSucursalObj.name : 'Otra Sucursal' %>)</span>
                 <% } %>
                 <span class="badge bg-warning" style="cursor:pointer" onclick="modalRequesTrasnfer.toggle()">Solicitar Traslado</span>
+                <% const _hoyDesc10 = new Date(); if (_hoyDesc10.getFullYear() === 2026 && (_hoyDesc10.getMonth() + 1) === 12 && _hoyDesc10.getDate() === 12) { %>
+                <span class="badge bg-primary" style="cursor:pointer" id="btn_apply_discount_10" onclick="applyDiscount10(this)">10% descuento</span>
+                <% } %>
 
                 <span class="badge bg-success" style="cursor:pointer" id="close_order">Cerrar Pedido</span>
 
@@ -407,7 +410,7 @@
                       <br>
 
                       <% } else { %>
-                       <span class="text-danger">Factura Pendiente</span><br>
+                      <span class="text-danger">Factura Pendiente</span><br>
                       <% } %>
                       <a href="/sales/view/<%= order.id %>" class="badge bg-blue mt-2">Ver Venta</a>
 

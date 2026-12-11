@@ -765,6 +765,47 @@
     document.querySelector('#quit_input').disabled = true;
     modalQuit.toggle();
   }
+
+  let applyingDiscount10 = false;
+  const applyDiscount10 = async (el) => {
+    const saleId = '<%= in_process !== null ? in_process.id : "" %>';
+    if (!saleId || applyingDiscount10) return;
+
+    applyingDiscount10 = true;
+    if (el) {
+      el.style.pointerEvents = 'none';
+      el.style.opacity = '0.6';
+    }
+
+    try {
+      const response = await fetch('/utils/apply_discount_10', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sale: saleId })
+      });
+      const res = await response.json();
+      if (res.status === 'success') {
+        successMessage(res.message || 'Descuento del 10% aplicado');
+        setTimeout(() => window.location.reload(), 1000);
+      } else {
+        errorMessage(res.message || 'No se pudo aplicar el descuento');
+        applyingDiscount10 = false;
+        if (el) {
+          el.style.pointerEvents = 'auto';
+          el.style.opacity = '1';
+        }
+      }
+    } catch (err) {
+      console.error(err);
+      errorMessage('Error de conexión al aplicar el descuento');
+      applyingDiscount10 = false;
+      if (el) {
+        el.style.pointerEvents = 'auto';
+        el.style.opacity = '1';
+      }
+    }
+  }
 </script>
 <% } else { %>
 <script>
