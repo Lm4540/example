@@ -164,6 +164,9 @@
                     </td>
                     <td class="cod-col-status">
                       <span class="<%= statusClass %>"><%= status[sale._status] || sale._status %></span>
+                      <% if (sale._status === 'closed') { %>
+                      <span class="badge bg-danger ms-1" style="cursor:pointer;" onclick="reopenCodOrder(<%= sale.id %>, this)">Reabrir</span>
+                      <% } %>
                     </td>
                     <td class="cod-col-balance">$<%= Helper.money_format(sale.balance) %></td>
                     <td class="cod-col-delivery">$<%= Helper.money_format(sale.delivery_amount) %></td>
@@ -445,6 +448,28 @@
     </div>
   </div>
 
+  <!-- Modal de Confirmación de Reapertura -->
+  <div class="modal fade" id="codConfirmReopenModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title"><i class="fas fa-folder-open text-danger me-1"></i> Reabrir Pedido</h5>
+          <i class="fas fa-times" style="font-size: 1.2rem; cursor:pointer;" data-bs-dismiss="modal" aria-label="Close"></i>
+        </div>
+        <div class="modal-body">
+          <p class="mb-2">¿Confirmas reabrir el pedido <b id="confirmReopenSaleId">#</b>?</p>
+          <p class="text-muted small mb-0">El pedido volverá al estado <b>En Proceso</b> para poder editarse en el perfil del cliente.</p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button type="button" class="btn btn-danger" id="btnConfirmReopenExec" onclick="confirmReopenCodOrder(this)">
+            <i class="fas fa-folder-open"></i> Sí, Reabrir
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
 </body>
 
 <%- include('../../Layouts/Scripts.ejs') %>
@@ -452,6 +477,8 @@
   const codModal = new bootstrap.Modal(document.getElementById('codAdjustModal'), {});
   const codPosModal = new bootstrap.Modal(document.getElementById('codPosModal'), {});
   const codConfirmDeliverModal = new bootstrap.Modal(document.getElementById('codConfirmDeliverModal'), {});
+  const codConfirmReopenModal = new bootstrap.Modal(document.getElementById('codConfirmReopenModal'), {});
+  let reopenTargetSaleId = null;
 
   const STATUS_LABELS = <%- JSON.stringify(status) %>;
   const locks = {};
@@ -598,7 +625,8 @@
     const pendiente = fix_number(totalVenta - cobrado);
 
     row.dataset.status = sale._status;
-    row.querySelector('.cod-col-status').innerHTML = renderStatusLabel(sale._status);
+    row.querySelector('.cod-col-status').innerHTML = renderStatusLabel(sale._status) +
+      (sale._status === 'closed' ? ` <span class="badge bg-danger ms-1" style="cursor:pointer;" onclick="reopenCodOrder(${sale.id}, this)">Reabrir</span>` : '');
     row.querySelector('.cod-col-balance').innerText = `$${money_format(sale.balance)}`;
     row.querySelector('.cod-col-delivery').innerText = `$${money_format(sale.delivery_amount)}`;
     row.querySelector('.cod-col-total').innerText = `$${money_format(totalVenta)}`;
@@ -620,6 +648,49 @@
     const row = document.getElementById(`cod_row_${saleId}`);
     if (row && row.parentNode) row.parentNode.removeChild(row);
     updatePendingBadgeCount();
+  };
+
+  const reopenCodOrder = (saleId) => {
+    if (locks.reopenCod) return;
+    reopenTargetSaleId = saleId;
+    document.getElementById('confirmReopenSaleId').innerText = `#${saleId}`;
+    const execBtn = document.getElementById('btnConfirmReopenExec');
+    execBtn.disabled = false;
+    execBtn.innerHTML = '<i class="fas fa-folder-open"></i> Sí, Reabrir';
+    codConfirmReopenModal.show();
+  };
+
+  const confirmReopenCodOrder = async (btn) => {
+    if (!reopenTargetSaleId || locks.reopenCod) return;
+    locks.reopenCod = true;
+    btn.disabled = true;
+    const originalHtml = btn.innerHTML;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Reabriendo...';
+
+    try {
+      const response = await fetch('/utils/open_order', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ order: reopenTargetSaleId })
+      });
+      const res = await response.json();
+      if (res.status === 'success') {
+        successMessage('Pedido reabierto correctamente');
+        codConfirmReopenModal.hide();
+        removeRowFromDOM(reopenTargetSaleId);
+        reopenTargetSaleId = null;
+      } else {
+        errorMessage(res.message || 'No se pudo reabrir el pedido');
+      }
+    } catch (err) {
+      console.error(err);
+      errorMessage('Error de conexión al reabrir el pedido');
+    } finally {
+      locks.reopenCod = false;
+      btn.disabled = false;
+      btn.innerHTML = originalHtml;
+    }
   };
 
   const saveCodAdjust = async (btn) => {

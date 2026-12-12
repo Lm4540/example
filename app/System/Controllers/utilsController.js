@@ -919,6 +919,154 @@ const UtilsController = {
                 message: error.message || 'Error al aplicar el descuento del 10%'
             });
         }
+    },
+
+    get_process_clients_for_sale: async (req, res) => {
+        try {
+            const sale = await Sale.findByPk(req.params.sale);
+            if (!sale) {
+                return res.json({ status: 'errorMessage', message: 'Venta no encontrada' });
+            }
+
+            const processClients = await Client.findAll({
+                where: {
+                    seller: sale.seller,
+                    proccess_client: true
+                },
+                attributes: ['id', 'name'],
+                order: [['name', 'ASC']],
+                raw: true
+            });
+
+            if (processClients.length === 0) {
+                return res.json({
+                    status: 'errorMessage',
+                    message: 'El vendedor de esta venta no tiene perfiles de cliente de proceso (Varios) asignados'
+                });
+            }
+
+            const clientIds = processClients.map(c => c.id);
+            const openSales = await Sale.findAll({
+                where: {
+                    client: { [Op.in]: clientIds },
+                    _status: 'process'
+                },
+                attributes: ['id', 'client'],
+                raw: true
+            });
+
+            const openByClient = {};
+            openSales.forEach(s => { openByClient[s.client] = s.id; });
+
+            const list = processClients.map(c => ({
+                id: c.id,
+                name: c.name,
+                hasOpenSale: Boolean(openByClient[c.id]),
+                openSaleId: openByClient[c.id] || null
+            }));
+
+            return res.json({ status: 'success', clients: list });
+        } catch (error) {
+            console.error(error);
+            return res.json({ status: 'errorMessage', message: error.message || 'Error al cargar perfiles de proceso' });
+        }
+    },
+
+    move_sale_to_varios: async (req, res) => {
+        try {
+            const session = req.session.userSession;
+            const saleId = req.body.sale;
+            const targetClientId = req.body.target_client;
+            if (!saleId) {
+                return res.json({ status: 'errorMessage', message: 'Venta no especificada' });
+            }
+            if (!targetClientId) {
+                return res.json({ status: 'errorMessage', message: 'Debe seleccionar un perfil de cliente de proceso' });
+            }
+
+            const sale = await Sale.findByPk(saleId);
+            if (!sale) {
+                return res.json({ status: 'errorMessage', message: 'Venta no encontrada' });
+            }
+            if (sale._status !== 'process') {
+                return res.json({ status: 'errorMessage', message: 'Solo se puede pasar a varios una venta abierta (en proceso)' });
+            }
+            if (sale.locked || sale.invoice_number !== null || sale.invoice_type !== null) {
+                return res.json({ status: 'errorMessage', message: 'Esta venta ya está bloqueada o facturada' });
+            }
+
+            const originalClient = await Client.findByPk(sale.client);
+            if (originalClient && originalClient.seller !== session?.employee?.id && sale.seller !== session?.employee?.id && !session?.permission?.includes('update_sales_of_another_user')) {
+                return res.json({ status: 'errorMessage', message: 'No tienes permiso para modificar esta venta' });
+            }
+
+            const processClient = await Client.findOne({
+                where: {
+                    id: targetClientId,
+                    seller: sale.seller,
+                    proccess_client: true
+                }
+            });
+
+            if (!processClient) {
+                return res.json({
+                    status: 'errorMessage',
+                    message: 'El perfil seleccionado no es un cliente de proceso válido asignado al vendedor de esta venta'
+                });
+            }
+
+            if (Number(sale.client) === Number(processClient.id)) {
+                return res.json({
+                    status: 'success',
+                    message: 'Esta venta ya pertenece al perfil de proceso seleccionado',
+                    redirect: `/sales/client/view/${processClient.id}`
+                });
+            }
+
+            const existingOpenSale = await Sale.findOne({
+                where: {
+                    client: processClient.id,
+                    _status: 'process'
+                }
+            });
+
+            if (existingOpenSale) {
+                return res.json({
+                    status: 'errorMessage',
+                    message: `El perfil "${processClient.name}" ya tiene un pedido abierto (#${existingOpenSale.id}). Elige otro perfil o cierra ese pedido primero.`
+                });
+            }
+
+            await sequelize.transaction(async (t) => {
+                const oldClientId = sale.client;
+                sale.client = processClient.id;
+                await sale.save({ transaction: t });
+
+                await ClientObservation.create({
+                    client: oldClientId,
+                    createdBy: session?.shortName || 'Sistema',
+                    observation: `<p>Pedido #${sale.id} pasado al perfil de proceso "${processClient.name}" (ID #${processClient.id}).</p>`
+                }, { transaction: t });
+
+                await ClientObservation.create({
+                    client: processClient.id,
+                    createdBy: session?.shortName || 'Sistema',
+                    observation: `<p>Pedido #${sale.id} recibido desde el cliente "${originalClient ? originalClient.name : ('#' + oldClientId)}".</p>`
+                }, { transaction: t });
+            });
+
+            return res.json({
+                status: 'success',
+                message: `Venta trasladada a ${processClient.name}`,
+                redirect: `/sales/client/view/${processClient.id}`
+            });
+        } catch (error) {
+            console.error(error);
+            return res.json({
+                status: 'errorMessage',
+                message: error.message || 'Error al pasar la venta a varios'
+            });
+        }
     }
 };
 

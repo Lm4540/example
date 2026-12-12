@@ -7,6 +7,8 @@ router.get("/image_from_url", UtilsController.getImageFromUrl);
 router.get('', UtilsController.index);
 router.post('/revoke_order', UtilsController.revoke_order);
 router.post('/apply_discount_10', UtilsController.apply_discount_10);
+router.get('/process_clients/:sale(\\d+)', UtilsController.get_process_clients_for_sale);
+router.post('/move_sale_to_varios', UtilsController.move_sale_to_varios);
 router.post('/open_order', UtilsController.open_order);
 router.post('/recalculate_cost_of_sale', UtilsController.recalcular_costo);
 

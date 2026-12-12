@@ -102,6 +102,7 @@
                         <h5 class="mb-2">${getDisplayTitle(data)}
                            <small class="text-info d-block mb-1" style="font-size: 0.85rem;">Vendedor: ${sellers[data.sale.seller] || 'N/A'}</small>
                            ${codBadge(data.sale)}
+                           <span class"mb-2" style="font-weight: bold; ${isCOD ? 'color: #fd7e14;' : ''}">Monto a cobrar: $${money_format(Number.parseFloat(data.sale.balance || 0) + Number.parseFloat(data.sale.delivery_amount || 0))}</span><br><br>
                            &nbsp;<span class="badge bg-danger" onclick="paquete_listo(${data.sale.id})">Paquete Listo</span>
                            &nbsp;<span class="badge bg-success" onclick="show_sale(${data.sale.id})">Ver Venta</span>
                         </h5>

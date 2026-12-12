@@ -33,9 +33,9 @@
   };
 
   const codBadge = (sale) => {
-    return sale && sale.delivery_type === 'cobro_contra_entrega'
-      ? `<span class="badge d-inline-block mb-1" style="background-color:#fd7e14; color:#fff;">Cobro contra entrega</span><br>`
-      : '';
+    return sale && sale.delivery_type === 'cobro_contra_entrega' ?
+      `<span class="badge d-inline-block mb-1" style="background-color:#fd7e14; color:#fff;">Cobro contra entrega</span><br>` :
+      '';
   };
 
   const formatDeliveryLabel = (sale) => {
@@ -339,7 +339,7 @@
                                   ${badge}
                                   &nbsp;<span class="badge bg-success" onclick="show_sale(${element.sale.id})">Ver Venta</span>
                                </h5>`;
-          content += `<div>
+          content += `<div class="">
                          <p>Tipo de entrega: ${formatDeliveryLabel(element.sale)}</p>
     
                          <p>Direccion de Entrega: ${element.sale.delivery_direction}</p>
@@ -347,7 +347,7 @@
     
                          <p>${element.sale.delivery_type === 'cobro_contra_entrega' ? 'Cliente: ' + element.client : 'Contacto de Entrega: ' + element.sale.delivery_contact}</p>
                          <p>Fecha: ${format_date(element.sale.delivery_date, false)} a las ${element.sale.delivery_time}</p>
-                         <p>Total: $${money_format(Number.parseFloat(element.sale.balance) + Number.parseFloat(element.sale.delivery_amount))}</p>
+                         <p class="fw-bold">Monto a cobrar: $${money_format(Number.parseFloat(element.sale.balance || 0) + Number.parseFloat(element.sale.delivery_amount || 0))}</p>
                       </div>`;
 
 
@@ -396,7 +396,7 @@
                          <p>Referencia: ${element.sale.delivery_instructions}</p>
                          <p>${element.sale.delivery_type === 'cobro_contra_entrega' ? 'Cliente: ' + element.client : 'Contacto de Entrega: ' + element.sale.delivery_contact}</p>
                          <p>Fecha: ${format_date(element.sale.delivery_date, false)} a las ${element.sale.delivery_time}</p>
-                         <p>Total: $${money_format(Number.parseFloat(element.sale.balance) + Number.parseFloat(element.sale.delivery_amount))}</p>
+                         <p class="fw-bold">Monto a cobrar: $${money_format(Number.parseFloat(element.sale.balance || 0) + Number.parseFloat(element.sale.delivery_amount || 0))}</p>
                       </div>`;
           content += `</div>
                          </div>
@@ -434,6 +434,7 @@
                                   <small class="text-info d-block mb-1" style="font-size: 0.85rem;">Vendedor: ${sellers[element.sale.seller] || 'N/A'}</small>
                                   ${codBadge(element.sale)}
                                   (Producto $${money_format(element.sale.balance)} + Envio $${money_format(element.sale.delivery_amount)}) <br>
+                                  <span style="color: #fd7e14; font-weight: bold;">Monto a cobrar: $${money_format(Number.parseFloat(element.sale.balance || 0) + Number.parseFloat(element.sale.delivery_amount || 0))}</span><br>
                                   &nbsp;<span class="badge bg-danger" onclick="paquete_listo(${element.sale.id})">Paquete Listo</span>
                                   <span class="badge bg-success" onclick="charge_iframe('/sales/view/${element.sale.id}')">Ver Venta</span>
                                </h5>
@@ -497,6 +498,7 @@
                                <h5 class="mb-2">${element.client} <br>
                                   <small class="text-info d-block mb-1" style="font-size: 0.85rem;">Vendedor: ${sellers[element.sale.seller] || 'N/A'}</small>
                                   (Producto $${money_format(element.sale.balance)} + Envio $${money_format(element.sale.delivery_amount)}) <br>
+                                  <span class="fw-bold">Monto a cobrar: $${money_format(Number.parseFloat(element.sale.balance || 0) + Number.parseFloat(element.sale.delivery_amount || 0))}</span><br>
                                   &nbsp;<span class="badge bg-danger" onclick="paquete_listo(${element.sale.id})">Paquete Listo</span>
                                   
                                   <span class="badge bg-success" onclick="charge_iframe('/sales/view/${element.sale.id}')">Ver Venta</span>

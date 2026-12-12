@@ -42,6 +42,7 @@
 	</a>
 	<div class="dropdown-menu dropdown-menu-center" style="min-width: 250px;">
 	  <a class="list-group-item" href="javascript:void(0)" onclick="create_payment()"><i class="fas fa-clipboard-list mr-3"></i>Registrar pago</a>
+    ${in_process !== null && !cliente.proccess_client ? `<a class="list-group-item" href="javascript:void(0)" onclick="moveSaleToVarios(${in_process.id}, this)"><i class="fas fa-exchange-alt mr-3"></i>Pasar a varios</a>` : ''}
     <a class="list-group-item" href="javascript:void(0)" data-bs-toggle="modal" data-bs-target="#block_clientModal"><i class="fas fa-clipboard-list mr-3"></i>Bloquear-Reportar / Desbloquear</a>
 	 
     <a class="list-group-item" href="javascript:history.back()"><i class="fas fa-arrow-alt-circle-left mr-3"></i>Atras</a>
@@ -711,6 +712,31 @@
   </div>
   <%- include('view_client_modal_section.ejs') %>
 
+  <!-- Modal Pasar a Varios (Seleccionar Cliente de Proceso) -->
+  <div class="modal fade" id="moveToVariosModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title"><i class="fas fa-exchange-alt me-1"></i> Pasar pedido a perfil de proceso</h5>
+          <i class="fas fa-times" style="font-size: 1.2rem; cursor:pointer;" data-bs-dismiss="modal" aria-label="Close"></i>
+        </div>
+        <div class="modal-body">
+          <div class="form-group">
+            <label for="selectProcessClient" class="form-label fw-bold">Selecciona el cliente de proceso destino:</label>
+            <select id="selectProcessClient" class="form-control"></select>
+            <small class="text-muted">Los perfiles que ya tienen un pedido abierto aparecen deshabilitados.</small>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button type="button" class="btn btn-primary" id="btnConfirmMoveToVarios" onclick="confirmMoveSaleToVarios(this)">
+            <i class="fas fa-exchange-alt"></i> Pasar a varios
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
 </body>
 
 <%- include('../../Layouts/Scripts.ejs') %>
@@ -719,5 +745,92 @@
 <%- include('view_client_sale_option.ejs') %>
 <%- include('view_client_payments.ejs') %>
 <%- include('view_client_catalogs.ejs') %>
+<script>
+  const moveToVariosModal = new bootstrap.Modal(document.getElementById('moveToVariosModal'), {});
+  let moveSaleTargetId = null;
+  let loadingProcessClients = false;
+  let movingToVarios = false;
+
+  const moveSaleToVarios = async (saleId) => {
+    if (!saleId || loadingProcessClients) return;
+    loadingProcessClients = true;
+    moveSaleTargetId = saleId;
+
+    const selectEl = document.getElementById('selectProcessClient');
+    const confirmBtn = document.getElementById('btnConfirmMoveToVarios');
+    selectEl.innerHTML = '<option value="">Cargando perfiles de proceso...</option>';
+    confirmBtn.disabled = true;
+
+    try {
+      const response = await fetch(`/utils/process_clients/${saleId}`, { credentials: 'same-origin' });
+      const res = await response.json();
+      if (res.status !== 'success') {
+        return errorMessage(res.message || 'No se pudieron cargar los perfiles de proceso');
+      }
+
+      let optionsHtml = '<option value="">-- Seleccione un perfil --</option>';
+      let availableCount = 0;
+      res.clients.forEach(c => {
+        if (c.hasOpenSale) {
+          optionsHtml += `<option value="${c.id}" disabled>${c.name} (Pedido abierto #${c.openSaleId})</option>`;
+        } else {
+          availableCount++;
+          optionsHtml += `<option value="${c.id}">${c.name}</option>`;
+        }
+      });
+      selectEl.innerHTML = optionsHtml;
+      confirmBtn.disabled = availableCount === 0;
+      if (availableCount === 0) {
+        errorMessage('Todos los perfiles de proceso de este vendedor ya tienen un pedido abierto');
+      }
+      moveToVariosModal.show();
+    } catch (err) {
+      console.error(err);
+      errorMessage('Error de conexión al cargar los perfiles de proceso');
+    } finally {
+      loadingProcessClients = false;
+    }
+  };
+
+  const confirmMoveSaleToVarios = async (btn) => {
+    if (!moveSaleTargetId || movingToVarios) return;
+    const targetClientId = document.getElementById('selectProcessClient').value;
+    if (!targetClientId) {
+      return errorMessage('Seleccione un perfil de proceso disponible');
+    }
+
+    movingToVarios = true;
+    btn.disabled = true;
+    const originalHtml = btn.innerHTML;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Trasladando...';
+
+    try {
+      const response = await fetch('/utils/move_sale_to_varios', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sale: moveSaleTargetId, target_client: targetClientId })
+      });
+      const res = await response.json();
+      if (res.status === 'success' && res.redirect) {
+        successMessage(res.message || 'Venta trasladada correctamente');
+        setTimeout(() => {
+          window.location.href = res.redirect;
+        }, 700);
+      } else {
+        errorMessage(res.message || 'No se pudo pasar la venta a varios');
+        movingToVarios = false;
+        btn.disabled = false;
+        btn.innerHTML = originalHtml;
+      }
+    } catch (err) {
+      console.error(err);
+      errorMessage('Error de conexión al pasar la venta a varios');
+      movingToVarios = false;
+      btn.disabled = false;
+      btn.innerHTML = originalHtml;
+    }
+  };
+</script>
 
 </html>
