@@ -4256,10 +4256,6 @@ const StockController = {
 
     stagnantStockData: async (req, res) => {
         try {
-            const page = Math.max(1, Number.parseInt(req.query.page) || 1);
-            const limit = Math.min(50, Math.max(1, Number.parseInt(req.query.limit) || 20));
-            const offset = (page - 1) * limit;
-
             const prodSql = `
                 SELECT id, name, provider_code, internal_code, image, cost, base_price, major_price,
                        stock AS stock_qty, reserved AS reserved_qty
@@ -4300,23 +4296,8 @@ const StockController = {
                 return a.id - b.id;
             });
 
-            const total = combined.length;
-            const pageSlice = combined.slice(offset, offset + limit);
-            const hasMore = (offset + limit) < total;
-
-            // Traer cant y concept únicamente para los movimientos de esta página por PK (<2ms)
-            const movIds = pageSlice.map(r => r.last_out_id).filter(Boolean);
-            const movDetailMap = {};
-            if (movIds.length > 0) {
-                const movDetails = await sequelize.query(
-                    'SELECT id, cant, concept FROM inventory_product_movement WHERE id IN (:ids)',
-                    { replacements: { ids: movIds }, type: QueryTypes.SELECT }
-                );
-                movDetails.forEach(md => { movDetailMap[md.id] = md; });
-            }
-
             const nowMs = Date.now();
-            const items = pageSlice.map(row => {
+            const items = combined.map(row => {
                 const cost = Number.parseFloat(row.cost) || 0;
                 const basePrice = Number.parseFloat(row.base_price) || 0;
                 const majorPrice = Number.parseFloat(row.major_price) || 0;
@@ -4331,8 +4312,6 @@ const StockController = {
                     daysWithoutMove = Math.max(0, Math.floor(diffMs / (1000 * 60 * 60 * 24)));
                 }
 
-                const md = row.last_out_id ? movDetailMap[row.last_out_id] : null;
-
                 return {
                     id: row.id,
                     name: row.name,
@@ -4346,18 +4325,13 @@ const StockController = {
                     stock: Number.parseInt(row.stock_qty) || 0,
                     reserved: Number.parseInt(row.reserved_qty) || 0,
                     last_out_date: row.last_out_date || null,
-                    last_out_cant: md ? md.cant : null,
-                    last_out_concept: md ? md.concept : null,
                     days_without_move: daysWithoutMove
                 };
             });
 
             return res.json({
                 status: 'success',
-                page,
-                limit,
-                total,
-                hasMore,
+                total: items.length,
                 items
             });
         } catch (error) {
