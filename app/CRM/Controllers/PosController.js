@@ -613,8 +613,10 @@ module.exports = {
                     where: {
                         client: clients[index].id,
                         _status: { [Op.in]: ['process', 'closed', 'prepared'] },
+                        delivery_type: { [Op.ne]: 'cobro_contra_entrega' },
                         invoice_type: { [Op.is]: null },
-                    }
+                    },
+                    order: [['id', 'DESC']]
                 })
 
                 if (sale !== null) {
@@ -687,8 +689,10 @@ module.exports = {
             where: {
                 client: client.id,
                 _status: { [Op.in]: ['process', 'closed', 'prepared'] },
+                delivery_type: { [Op.ne]: 'cobro_contra_entrega' },
                 invoice_type: { [Op.is]: null },
-            }
+            },
+            order: [['id', 'DESC']]
         })
 
         if (sale !== null) {
@@ -804,6 +808,7 @@ module.exports = {
         let sales = await Sale.findAll({
             where: {
                 _status: { [Op.in]: ['closed', 'prepared', 'delivered', 'transport', 'collected'] },
+                delivery_type: { [Op.ne]: 'cobro_contra_entrega' },
                 invoice_type: { [Op.is]: null },
                 reserve_sucursal: req.session.sucursal,
             },
@@ -811,15 +816,6 @@ module.exports = {
                 ['createdAt', 'DESC'],
             ],
             raw: true,
-        });
-
-        sales = sales.filter(sale => {
-            if (sale.delivery_type === 'cobro_contra_entrega') {
-                const total = Helper.fix_number(Number.parseFloat(sale.balance || 0) + Number.parseFloat(sale.delivery_amount || 0));
-                const collected = Helper.fix_number(Number.parseFloat(sale.collected || 0));
-                return sale._status === 'collected' || (total > 0 && collected >= total);
-            }
-            return true;
         });
 
 

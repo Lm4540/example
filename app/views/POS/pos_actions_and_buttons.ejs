@@ -329,16 +329,12 @@
       }
 
       if (client.sale.delivery_type === 'cobro_contra_entrega') {
-        const codTotal = fix_number(Number.parseFloat(client.sale.balance || 0) + Number.parseFloat(client.sale.delivery_amount || 0));
-        const codCollected = fix_number(Number.parseFloat(client.sale.collected || 0));
-        if (client.sale._status !== 'collected' && codCollected < codTotal) {
-          tableBody += `<tr>
+        tableBody += `<tr>
                     <td colspan="4" class="text-center fw-bold" style="font-size: 1.25rem; color: #fd7e14;">
-                      Cobro contra entrega sin pago completo registrado (Cobrado: $${money_format(codCollected)} / Total: $${money_format(codTotal)}) — No se puede facturar aún
+                      Esta orden es Cobro Contra Entrega y debe facturarse desde la sección Cobro Contra Entrega (/sales/cod_adjust)
                     </td>
                   </tr>`;
-          have_problems = true;
-        }
+        have_problems = true;
       }
 
       document.querySelector("#order_number").innerHTML = `<a href="/sales/client/view/${client.id}" target="_blank" > ${client.sale.id} </a><br><span onclick="reload_order()" class="badge bg-purple">Recargar</span>`;
