@@ -6,6 +6,11 @@ const session = require("./app/System/Session");
 const Helper = require('./app/System/Helpers');
 const Auth = require('./app/System/Middleware/Auth');
 const Cleaner = require('./app/System/Middleware/Cleaner');
+const WebPush = require('./app/System/WebPushService');
+
+// Métodos globales para enviar notificaciones WebPush desde cualquier controlador
+global.WebPush = WebPush;
+global.sendWebPush = WebPush.send;
 
 const app = express();
 
@@ -24,6 +29,7 @@ app.locals.baseURL = process.env.URL_HOST;
 app.locals.pageTitle = 'Riveras Group';
 app.locals.options = '';
 app.locals.Helper = Helper;
+app.locals.vapidPublicKey = process.env.VAPID_PUBLIC_KEY || '';
 
 app.post('/login', Auth.Login);
 app.get('/loginValidate', Auth.Authenticated, Auth.setUserSessionRegister);

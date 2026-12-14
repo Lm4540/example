@@ -498,7 +498,7 @@
                                <h5 class="mb-2">${element.client} <br>
                                   <small class="text-info d-block mb-1" style="font-size: 0.85rem;">Vendedor: ${sellers[element.sale.seller] || 'N/A'}</small>
                                   (Producto $${money_format(element.sale.balance)} + Envio $${money_format(element.sale.delivery_amount)}) <br>
-                                  <span class="fw-bold">Monto a cobrar: $${money_format(Number.parseFloat(element.sale.balance || 0) + Number.parseFloat(element.sale.delivery_amount || 0))}</span><br>
+                                 
                                   &nbsp;<span class="badge bg-danger" onclick="paquete_listo(${element.sale.id})">Paquete Listo</span>
                                   
                                   <span class="badge bg-success" onclick="charge_iframe('/sales/view/${element.sale.id}')">Ver Venta</span>

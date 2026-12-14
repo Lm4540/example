@@ -10,6 +10,15 @@
   <div id="main">
     <%- include('./Layouts/NavBar.ejs') %>
     <div class="main-content container-fluid">
+      <div id="webpushPromptBanner" class="alert alert-info d-none justify-content-between align-items-center mb-3" role="alert">
+        <div>
+          <i class="fas fa-bell me-2"></i>
+          <span>Activa las notificaciones del navegador para recibir alertas importantes en tiempo real.</span>
+        </div>
+        <button type="button" class="btn btn-sm btn-primary ms-3" id="btnEnableWebPush">
+          <i class="fas fa-bell me-1"></i> Activar Notificaciones
+        </button>
+      </div>
 		<%- include('./Layouts/Widgets/module-icons.ejs') %>
     </div>
     <%- include('./Layouts/Footer.ejs') %>
@@ -17,6 +26,89 @@
 </body>
 <%- include('./Layouts/Scripts.ejs') %>
 <script>
+  (function initDashboardWebPush() {
+    const VAPID_PUBLIC_KEY = '<%= vapidPublicKey || "" %>';
+    if (!VAPID_PUBLIC_KEY) return;
+    if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return;
+
+    const urlBase64ToUint8Array = (base64String) => {
+      const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+      const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+      const rawData = window.atob(base64);
+      const outputArray = new Uint8Array(rawData.length);
+      for (let i = 0; i < rawData.length; ++i) {
+        outputArray[i] = rawData.charCodeAt(i);
+      }
+      return outputArray;
+    };
+
+    const syncSubscription = async (registration) => {
+      let subscription = await registration.pushManager.getSubscription();
+      if (!subscription) {
+        subscription = await registration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
+        });
+      }
+      await fetch('/system/push/subscribe', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ subscription })
+      });
+    };
+
+    const showBanner = (registration) => {
+      const banner = document.getElementById('webpushPromptBanner');
+      const btn = document.getElementById('btnEnableWebPush');
+      if (!banner || !btn) return;
+      banner.classList.remove('d-none');
+      banner.classList.add('d-flex');
+      btn.onclick = async () => {
+        btn.disabled = true;
+        try {
+          const permission = await Notification.requestPermission();
+          if (permission === 'granted') {
+            await syncSubscription(registration);
+            banner.classList.add('d-none');
+            banner.classList.remove('d-flex');
+            if (typeof successMessage === 'function') {
+              successMessage('Notificaciones activadas correctamente');
+            }
+          } else {
+            btn.disabled = false;
+          }
+        } catch (err) {
+          console.error('[WebPush] Error activando notificaciones:', err);
+          btn.disabled = false;
+        }
+      };
+    };
+
+    window.addEventListener('load', async () => {
+      try {
+        const registration = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
+        await navigator.serviceWorker.ready;
+
+        if (Notification.permission === 'granted') {
+          await syncSubscription(registration);
+        } else if (Notification.permission === 'default') {
+          try {
+            const permission = await Notification.requestPermission();
+            if (permission === 'granted') {
+              await syncSubscription(registration);
+            } else if (permission === 'default') {
+              showBanner(registration);
+            }
+          } catch (e) {
+            showBanner(registration);
+          }
+        }
+      } catch (err) {
+        console.error('[WebPush] Error registrando Service Worker:', err);
+      }
+    });
+  })();
 </script>
 
 </html>
