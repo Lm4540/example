@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <%- include('../../Layouts/Head.ejs') %>
+  <style>
+    .stagnant-thumb {
+      width: 72px;
+      height: 72px;
+      object-fit: cover;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    .stagnant-card {
+      border-radius: 12px;
+      border: 1px solid rgba(128, 128, 128, 0.25);
+    }
+    .price-line {
+      font-size: 0.9rem;
+      margin-bottom: 2px;
+    }
+  </style>
+</head>
+
+<body class="<%= darkMode %>">
+  <%- include('../../Layouts/SideBar.ejs') %>
+  <div id="main">
+    <%- include('../../Layouts/NavBar.ejs') %>
+    <div class="main-content container-fluid">
+      <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+        <div>
+          <h3 class="mb-0">
+            <i class="fas fa-hourglass-half me-2" style="color: #fd7e14;"></i>
+            Stock Retenido (Mayor tiempo sin salida)
+          </h3>
+          <small class="text-muted">Productos con existencias ordenados desde los que llevan más tiempo sin movimiento de salida.</small>
+        </div>
+        <span class="badge bg-secondary fs-6 px-3 py-2" id="loadedCountBadge">0 cargados</span>
+      </div>
+
+      <!-- Vista Escritorio: Tabla -->
+      <div class="card d-none d-md-block">
+        <div class="card-body table-responsive">
+          <table class="table table-sm table-bordered table-hover align-middle mb-0">
+            <thead>
+              <tr class="text-center">
+                <th style="width: 95px;">Imagen</th>
+                <th>Información</th>
+                <th style="width: 240px;">Precios</th>
+                <th style="width: 260px;">Último Movimiento</th>
+              </tr>
+            </thead>
+            <tbody id="stagnantTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Vista Móvil: Tarjetas -->
+      <div class="d-block d-md-none" id="stagnantCardsContainer"></div>
+
+      <!-- Estado de carga y centinela para Scroll Infinito -->
+      <div id="stagnantLoader" class="text-center py-4" style="display: none;">
+        <div class="spinner-border text-primary" role="status"></div>
+        <div class="mt-2 text-muted">Cargando más productos...</div>
+      </div>
+
+      <div id="stagnantEndMsg" class="text-center py-3 text-muted" style="display: none;">
+        <small>No hay más productos por mostrar.</small>
+      </div>
+
+      <div id="scrollSentinel" style="height: 20px;"></div>
+    </div>
+    <%- include('../../Layouts/Footer.ejs') %>
+  </div>
+
+  <!-- Modal preview imagen -->
+  <div class="modal fade" id="imgPreviewModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <img src="" id="imgPreviewSrc" alt="Producto" class="img-fluid rounded">
+      </div>
+    </div>
+  </div>
+</body>
+
+<%- include('../../Layouts/Scripts.ejs') %>
+<script>
+  const imgPreviewModal = new bootstrap.Modal(document.getElementById('imgPreviewModal'), {});
+  let currentPage = 1;
+  const pageLimit = window.innerWidth < 768 ? 10 : 20;
+  let isLoading = false;
+  let hasMore = true;
+  let totalLoaded = 0;
+
+  const showImgPreview = (src) => {
+    document.getElementById('imgPreviewSrc').src = src;
+    imgPreviewModal.show();
+  };
+
+  const escapeHtml = (str) => {
+    if (str == null) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  };
+
+  const formatLastMoveHtml = (item) => {
+    if (!item.last_out_date) {
+      return `<span class="text-danger fw-bold">Sin salidas registradas</span>`;
+    }
+    const d = new Date(item.last_out_date);
+    const dd = String(d.getDate()).padStart(2, '0');
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const yyyy = d.getFullYear();
+    const days = item.days_without_move;
+    const daysColor = days >= 90 ? 'text-danger' : (days >= 30 ? 'text-warning' : 'text-success');
+    const daysText = days === 0 ? 'Hoy' : (days === 1 ? 'Hace 1 día' : `Hace ${days} días`);
+    return `
+      <div class="fw-bold ${daysColor}">${daysText}</div>
+      <div class="small">${dd}/${mm}/${yyyy}</div>
+      ${item.last_out_cant ? `<div class="small text-muted">Cant.: ${item.last_out_cant}</div>` : ''}
+      ${item.last_out_concept ? `<div class="small text-muted text-truncate" style="max-width: 240px;" title="${escapeHtml(item.last_out_concept)}">${escapeHtml(item.last_out_concept)}</div>` : ''}
+    `;
+  };
+
+  const appendItems = (items) => {
+    const tbody = document.getElementById('stagnantTableBody');
+    const cards = document.getElementById('stagnantCardsContainer');
+
+    let rowsHtml = '';
+    let cardsHtml = '';
+
+    items.forEach(item => {
+      const disponible = Math.max(0, item.stock - item.reserved);
+      const safeName = escapeHtml(item.name);
+      const safeBase = escapeHtml(item.provider_code || 'N/A');
+      const safeSku = escapeHtml(item.internal_code || 'N/A');
+      const lastMove = formatLastMoveHtml(item);
+
+      rowsHtml += `
+        <tr>
+          <td class="text-center">
+            <img src="${item.image}" alt="${safeName}" class="stagnant-thumb" onclick="showImgPreview('${item.image}')">
+          </td>
+          <td>
+            <a href="/inventory/product/view/${item.id}" target="_blank" class="fw-bold d-block">${safeName}</a>
+            <div class="small text-muted">Código base: <b>${safeBase}</b></div>
+            <div class="small text-muted">SKU: <b>${safeSku}</b></div>
+            <div class="small mt-1">
+              <span class="text-info fw-bold">Stock: ${item.stock}</span>
+              <span class="text-muted ms-2">Disp.: ${disponible}</span>
+            </div>
+          </td>
+          <td>
+            <div class="price-line">Detalle: <b>$${money_format(item.base_price)}</b></div>
+            <div class="price-line">Mayoreo: <b>$${money_format(item.major_price)}</b></div>
+            <div class="price-line text-warning">Mín. sugerido: <b>$${money_format(item.min_suggested_price)}</b></div>
+          </td>
+          <td class="text-center">${lastMove}</td>
+        </tr>`;
+
+      cardsHtml += `
+        <div class="card stagnant-card mb-3">
+          <div class="card-body p-3">
+            <div class="d-flex gap-3">
+              <img src="${item.image}" alt="${safeName}" class="stagnant-thumb flex-shrink-0" onclick="showImgPreview('${item.image}')">
+              <div class="flex-grow-1 overflow-hidden">
+                <a href="/inventory/product/view/${item.id}" target="_blank" class="fw-bold d-block">${safeName}</a>
+                <div class="small text-muted">Cód. base: <b>${safeBase}</b></div>
+                <div class="small text-muted">SKU: <b>${safeSku}</b></div>
+                <div class="small mt-1">
+                  <span class="text-info fw-bold">Stock: ${item.stock}</span>
+                  <span class="text-muted ms-2">Disp.: ${disponible}</span>
+                </div>
+              </div>
+            </div>
+            <hr class="my-2">
+            <div class="row g-2">
+              <div class="col-6">
+                <div class="small text-muted fw-bold mb-1">Precios</div>
+                <div class="price-line">Detalle: <b>$${money_format(item.base_price)}</b></div>
+                <div class="price-line">Mayoreo: <b>$${money_format(item.major_price)}</b></div>
+                <div class="price-line text-warning">Mín. sug.: <b>$${money_format(item.min_suggested_price)}</b></div>
+              </div>
+              <div class="col-6">
+                <div class="small text-muted fw-bold mb-1">Último Movimiento</div>
+                ${lastMove}
+              </div>
+            </div>
+          </div>
+        </div>`;
+    });
+
+    tbody.insertAdjacentHTML('beforeend', rowsHtml);
+    cards.insertAdjacentHTML('beforeend', cardsHtml);
+  };
+
+  const loadNextPage = async () => {
+    if (isLoading || !hasMore) return;
+    isLoading = true;
+    document.getElementById('stagnantLoader').style.display = 'block';
+    document.getElementById('stagnantEndMsg').style.display = 'none';
+
+    try {
+      const url = `/inventory/product/stagnant_stock/data?page=${currentPage}&limit=${pageLimit}`;
+      const response = await fetch(url, { credentials: 'same-origin' });
+      const res = await response.json();
+
+      if (res.status !== 'success') {
+        errorMessage(res.message || 'No se pudieron cargar los productos');
+        hasMore = false;
+        return;
+      }
+
+      if (res.items && res.items.length > 0) {
+        appendItems(res.items);
+        totalLoaded += res.items.length;
+        currentPage++;
+      } else if (totalLoaded === 0) {
+        document.getElementById('stagnantTableBody').innerHTML = `<tr><td colspan="4" class="text-center py-4 text-muted">No se encontraron productos en stock.</td></tr>`;
+        document.getElementById('stagnantCardsContainer').innerHTML = `<div class="alert alert-secondary text-center">No se encontraron productos en stock.</div>`;
+      }
+
+      hasMore = Boolean(res.hasMore);
+      document.getElementById('loadedCountBadge').innerText = `${totalLoaded} cargados`;
+      if (!hasMore && totalLoaded > 0) {
+        document.getElementById('stagnantEndMsg').style.display = 'block';
+      }
+    } catch (err) {
+      console.error(err);
+      errorMessage('Error de conexión al cargar productos');
+    } finally {
+      isLoading = false;
+      document.getElementById('stagnantLoader').style.display = 'none';
+    }
+  };
+
+  const observer = new IntersectionObserver((entries) => {
+    if (entries[0].isIntersecting && !isLoading && hasMore) {
+      loadNextPage();
+    }
+  }, {
+    root: null,
+    rootMargin: '250px',
+    threshold: 0.1
+  });
+
+  observer.observe(document.getElementById('scrollSentinel'));
+  loadNextPage();
+</script>
+
+</html>

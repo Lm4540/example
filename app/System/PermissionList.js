@@ -474,6 +474,12 @@ module.exports = [
         "explication": "Permite ajustar montos de envío y precios de pedidos Cobro Contra Entrega, marcar como entregados o registrar paquetes devueltos",
         "group": "Ventas",
         "permission": "adjust_cod_sale_amounts"
+    },
+    {
+        "name": "Ver Reporte de Stock Retenido",
+        "explication": "Permite ver el reporte de productos en stock con mayor tiempo sin movimiento de salida",
+        "group": "Inventario",
+        "permission": "view_stagnant_stock"
     }
 
 

@@ -4242,6 +4242,129 @@ const StockController = {
 
 
     },
+
+    stagnantStockView: async (req, res) => {
+        try {
+            return res.render('Inventory/Stock/stagnantStock', {
+                pageTitle: 'Stock Retenido / Sin Movimiento'
+            });
+        } catch (error) {
+            console.error(error);
+            return res.status(500).render('Common/500', { err: error, stack: error.stack });
+        }
+    },
+
+    stagnantStockData: async (req, res) => {
+        try {
+            const page = Math.max(1, Number.parseInt(req.query.page) || 1);
+            const limit = Math.min(50, Math.max(1, Number.parseInt(req.query.limit) || 20));
+            const offset = (page - 1) * limit;
+
+            const prodSql = `
+                SELECT id, name, provider_code, internal_code, image, cost, base_price, major_price,
+                       stock AS stock_qty, reserved AS reserved_qty
+                FROM inventory_product
+                WHERE stock > 0
+            `;
+            const movSql = `
+                SELECT product, MAX(createdAt) AS last_out_date, MAX(id) AS last_out_id
+                FROM inventory_product_movement
+                WHERE \`in\` = 0
+                GROUP BY product
+            `;
+
+            const [prods, movs] = await Promise.all([
+                sequelize.query(prodSql, { type: QueryTypes.SELECT }),
+                sequelize.query(movSql, { type: QueryTypes.SELECT })
+            ]);
+
+            const movMap = {};
+            for (let i = 0; i < movs.length; i++) {
+                movMap[movs[i].product] = movs[i];
+            }
+
+            const combined = prods.map(p => {
+                const m = movMap[p.id];
+                const lastDate = m ? m.last_out_date : null;
+                return {
+                    ...p,
+                    last_out_date: lastDate,
+                    last_out_id: m ? m.last_out_id : null,
+                    _sortTime: lastDate ? new Date(lastDate).getTime() : -1
+                };
+            });
+
+            // Ordenar: primero los que nunca tuvieron salida (_sortTime === -1), luego los más antiguos ASC
+            combined.sort((a, b) => {
+                if (a._sortTime !== b._sortTime) return a._sortTime - b._sortTime;
+                return a.id - b.id;
+            });
+
+            const total = combined.length;
+            const pageSlice = combined.slice(offset, offset + limit);
+            const hasMore = (offset + limit) < total;
+
+            // Traer cant y concept únicamente para los movimientos de esta página por PK (<2ms)
+            const movIds = pageSlice.map(r => r.last_out_id).filter(Boolean);
+            const movDetailMap = {};
+            if (movIds.length > 0) {
+                const movDetails = await sequelize.query(
+                    'SELECT id, cant, concept FROM inventory_product_movement WHERE id IN (:ids)',
+                    { replacements: { ids: movIds }, type: QueryTypes.SELECT }
+                );
+                movDetails.forEach(md => { movDetailMap[md.id] = md; });
+            }
+
+            const nowMs = Date.now();
+            const items = pageSlice.map(row => {
+                const cost = Number.parseFloat(row.cost) || 0;
+                const basePrice = Number.parseFloat(row.base_price) || 0;
+                const majorPrice = Number.parseFloat(row.major_price) || 0;
+                const minSuggested = Helper.fix_number(cost * 1.5);
+                const img = row.image !== null && row.image !== ''
+                    ? (String(row.image).includes('http') ? row.image : `/upload/images/${row.image}`)
+                    : '/upload/images/image-not-found.png';
+
+                let daysWithoutMove = null;
+                if (row.last_out_date) {
+                    const diffMs = nowMs - new Date(row.last_out_date).getTime();
+                    daysWithoutMove = Math.max(0, Math.floor(diffMs / (1000 * 60 * 60 * 24)));
+                }
+
+                const md = row.last_out_id ? movDetailMap[row.last_out_id] : null;
+
+                return {
+                    id: row.id,
+                    name: row.name,
+                    provider_code: row.provider_code || '',
+                    internal_code: row.internal_code || '',
+                    image: img,
+                    cost,
+                    base_price: basePrice,
+                    major_price: majorPrice,
+                    min_suggested_price: minSuggested,
+                    stock: Number.parseInt(row.stock_qty) || 0,
+                    reserved: Number.parseInt(row.reserved_qty) || 0,
+                    last_out_date: row.last_out_date || null,
+                    last_out_cant: md ? md.cant : null,
+                    last_out_concept: md ? md.concept : null,
+                    days_without_move: daysWithoutMove
+                };
+            });
+
+            return res.json({
+                status: 'success',
+                page,
+                limit,
+                total,
+                hasMore,
+                items
+            });
+        } catch (error) {
+            console.error('[StockController.stagnantStockData]', error);
+            return res.status(500).json({ status: 'errorMessage', message: error.message || 'Error consultando stock retenido' });
+        }
+    },
 };
 
 

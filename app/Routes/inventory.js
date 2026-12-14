@@ -68,6 +68,8 @@ router.post('/product/in/:id(\\d+)', StockController.SaveIn);
 router.get('/product/out/:id(\\d+)', StockController.out);
 router.post('/product/out/:id(\\d+)', StockController.SaveOut);
 router.get('/product/viewstock', StockController.viewInStock);
+router.get('/product/stagnant_stock', (req, res, next) => Auth.HasPermission(req, res, next, ['view_stagnant_stock']), StockController.stagnantStockView);
+router.get('/product/stagnant_stock/data', (req, res, next) => Auth.HasPermission(req, res, next, ['view_stagnant_stock']), StockController.stagnantStockData);
 router.get('/product/setSpecialLocations', StockController.specialSetLocationsView);
 router.get('/product/reclass', StockController.reclassView);
 router.get('/product/stock', StockController.productInStock);
