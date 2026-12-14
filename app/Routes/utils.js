@@ -19,6 +19,8 @@ router.get('/reporte1', UtilsController.reporte1);
 router.get('/printer_test', UtilsController.printerTest);
 router.get('/test_mail', testMail);
 router.get('/finanzas_p', UtilsController.finanzasLuis);
+router.get('/webpush_targets', UtilsController.webpush_targets);
+router.post('/send_webpush', UtilsController.send_webpush);
 
 
 

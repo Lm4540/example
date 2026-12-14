@@ -1067,6 +1067,104 @@ const UtilsController = {
                 message: error.message || 'Error al pasar la venta a varios'
             });
         }
+    },
+
+    webpush_targets: async (req, res) => {
+        try {
+            const userId = Number(req.session?.userSession?.id);
+            if (![1, 20].includes(userId)) {
+                return res.status(403).json({ status: 'errorMessage', message: 'No tienes permiso para realizar esta operación' });
+            }
+
+            const PushSubscription = require('../Models/PushSubscription');
+            const subs = await PushSubscription.findAll({
+                attributes: ['employee', 'user'],
+                raw: true
+            });
+
+            const devicesByEmployee = {};
+            subs.forEach(s => {
+                if (s.employee) {
+                    devicesByEmployee[s.employee] = (devicesByEmployee[s.employee] || 0) + 1;
+                }
+            });
+
+            const empIds = Object.keys(devicesByEmployee).map(Number);
+            let sellers = [];
+            if (empIds.length > 0) {
+                const emps = await Employee.findAll({
+                    where: {
+                        id: { [Op.in]: empIds },
+                        isSeller: 1
+                    },
+                    attributes: ['id', 'name'],
+                    order: [['name', 'ASC']],
+                    raw: true
+                });
+                sellers = emps.map(e => ({
+                    id: e.id,
+                    name: e.name,
+                    devices: devicesByEmployee[e.id] || 1
+                }));
+            }
+
+            return res.json({
+                status: 'success',
+                totalDevices: subs.length,
+                sellers
+            });
+        } catch (error) {
+            console.error(error);
+            return res.json({ status: 'errorMessage', message: error.message || 'Error cargando destinatarios WebPush' });
+        }
+    },
+
+    send_webpush: async (req, res) => {
+        try {
+            const userId = Number(req.session?.userSession?.id);
+            if (![1, 20].includes(userId)) {
+                return res.status(403).json({ status: 'errorMessage', message: 'No tienes permiso para realizar esta operación' });
+            }
+
+            const target = req.body.target;
+            const title = (req.body.title || '').trim();
+            const body = (req.body.body || '').trim();
+            const url = (req.body.url || '/').trim() || '/';
+
+            if (!title) {
+                return res.json({ status: 'errorMessage', message: 'Escribe un título para la notificación' });
+            }
+            if (!body) {
+                return res.json({ status: 'errorMessage', message: 'Escribe el mensaje de la notificación' });
+            }
+
+            let pushTarget = null;
+            if (target === 'all') {
+                pushTarget = { all: true };
+            } else if (typeof target === 'string' && target.startsWith('employee_')) {
+                const empId = Number(target.replace('employee_', ''));
+                if (!empId || Number.isNaN(empId)) {
+                    return res.json({ status: 'errorMessage', message: 'Vendedor seleccionado no válido' });
+                }
+                pushTarget = { employeeId: empId };
+            } else {
+                return res.json({ status: 'errorMessage', message: 'Destinatario no válido' });
+            }
+
+            const result = await global.sendWebPush(pushTarget, { title, body, url });
+            if (result.status === 'error') {
+                return res.json({ status: 'errorMessage', message: result.message || 'No se pudo enviar la notificación' });
+            }
+
+            return res.json({
+                status: 'success',
+                message: `Notificación enviada (${result.sent} entregadas${result.failed > 0 ? ', ' + result.failed + ' fallidas' : ''})`,
+                result
+            });
+        } catch (error) {
+            console.error(error);
+            return res.json({ status: 'errorMessage', message: error.message || 'Error enviando notificación' });
+        }
     }
 };
 

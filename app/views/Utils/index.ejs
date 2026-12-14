@@ -81,6 +81,14 @@
             </a>
 
             <% } %>
+            <% if (user.id == 1 || user.id == 20) { %>
+
+            <a class="card icon-card text-center" href="javascript:openWebPushForm()">
+              <i class="fas fa-bell"></i>
+              <p>Enviar Notificación</p>
+            </a>
+
+            <% } %>
 
 
 
@@ -372,6 +380,100 @@
         });
     }
   }
+<% if (user.id == 1 || user.id == 20) { %>
+  let sendingWebPush = false;
+  const openWebPushForm = async () => {
+    const container = document.querySelector("#results_or_process");
+    container.innerHTML = `<div class="text-center mt-4"><div class="spinner-border text-primary" role="status"></div><p class="mt-2">Cargando vendedores con notificaciones habilitadas...</p></div>`;
+
+    try {
+      const response = await fetch('/utils/webpush_targets', { credentials: 'same-origin' });
+      const res = await response.json();
+      if (res.status !== 'success') {
+        container.innerHTML = `<div class="alert alert-danger">${res.message || 'No se pudieron cargar los destinatarios'}</div>`;
+        return;
+      }
+
+      let optionsHtml = `<option value="all">Todos los usuarios suscritos (${res.totalDevices} disp.)</option>`;
+      res.sellers.forEach(s => {
+        optionsHtml += `<option value="employee_${s.id}">${s.name} (${s.devices} disp.)</option>`;
+      });
+
+      container.innerHTML = `
+        <div class="card">
+          <div class="card-header">
+            <h3 class="text-center mb-0"><i class="fas fa-bell me-2"></i>Enviar Notificación WebPush</h3>
+          </div>
+          <div class="card-body">
+            <div class="form-group mb-3">
+              <label for="wp_target" class="fw-bold">Destinatario</label>
+              <select id="wp_target" class="form-control">${optionsHtml}</select>
+            </div>
+            <div class="form-group mb-3">
+              <label for="wp_title" class="fw-bold">Título</label>
+              <input type="text" id="wp_title" class="form-control" placeholder="Ej. Aviso importante">
+            </div>
+            <div class="form-group mb-3">
+              <label for="wp_body" class="fw-bold">Mensaje</label>
+              <textarea id="wp_body" rows="3" class="form-control" placeholder="Escribe el mensaje de la notificación..."></textarea>
+            </div>
+            <div class="form-group mb-3">
+              <label for="wp_url" class="fw-bold">URL al hacer clic (opcional)</label>
+              <input type="text" id="wp_url" class="form-control" value="/" placeholder="/">
+            </div>
+            <div class="text-center">
+              <button type="button" class="btn btn-primary round" id="btnSendWebPush" onclick="sendCustomWebPush(this)">
+                <i class="fas fa-paper-plane me-1"></i> Enviar Notificación
+              </button>
+            </div>
+          </div>
+        </div>`;
+    } catch (err) {
+      console.error(err);
+      container.innerHTML = `<div class="alert alert-danger">Error de conexión al cargar destinatarios</div>`;
+    }
+  };
+
+  const sendCustomWebPush = async (btn) => {
+    if (sendingWebPush) return;
+    const target = document.getElementById('wp_target').value;
+    const title = document.getElementById('wp_title').value.trim();
+    const body = document.getElementById('wp_body').value.trim();
+    const url = document.getElementById('wp_url').value.trim() || '/';
+
+    if (!title) return errorMessage('Escribe un título para la notificación');
+    if (!body) return errorMessage('Escribe el mensaje de la notificación');
+
+    sendingWebPush = true;
+    btn.disabled = true;
+    const originalHtml = btn.innerHTML;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Enviando...';
+
+    try {
+      const response = await fetch('/utils/send_webpush', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ target, title, body, url })
+      });
+      const res = await response.json();
+      if (res.status === 'success') {
+        successMessage(res.message || 'Notificación enviada');
+        document.getElementById('wp_title').value = '';
+        document.getElementById('wp_body').value = '';
+      } else {
+        errorMessage(res.message || 'No se pudo enviar la notificación');
+      }
+    } catch (err) {
+      console.error(err);
+      errorMessage('Error de conexión al enviar la notificación');
+    } finally {
+      sendingWebPush = false;
+      btn.disabled = false;
+      btn.innerHTML = originalHtml;
+    }
+  };
+<% } %>
 </script>
 
 </html>
