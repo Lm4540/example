@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <%- include('../../Layouts/Head.ejs') %>
+  <style>
+    .pay-card {
+      cursor: grab;
+      border-radius: 12px;
+      border: 2px solid rgba(25, 135, 84, 0.35);
+      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+      user-select: none;
+    }
+    .pay-card:hover {
+      border-color: #198754;
+      box-shadow: 0 4px 12px rgba(25, 135, 84, 0.18);
+    }
+    .pay-card.dragging {
+      opacity: 0.55;
+      transform: scale(0.98);
+      cursor: grabbing;
+    }
+    .pay-card.selected-pay {
+      border-color: #0d6efd !important;
+      box-shadow: 0 0 0 3px rgba(13, 110, 253, 0.3);
+    }
+    .sale-dropzone {
+      border-radius: 12px;
+      border: 2px dashed rgba(108, 117, 125, 0.45);
+      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+    }
+    .sale-dropzone.drag-over {
+      border-color: #198754 !important;
+      background-color: rgba(25, 135, 84, 0.12) !important;
+      transform: scale(1.01);
+    }
+    .sale-dropzone.tap-target {
+      cursor: pointer;
+      border-color: #0d6efd;
+    }
+    .scroll-col {
+      max-height: 70vh;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+  </style>
+</head>
+
+<body class="<%= darkMode %>">
+  <%- include('../../Layouts/SideBar.ejs') %>
+  <div id="main">
+    <%- include('../../Layouts/NavBar.ejs') %>
+    <div class="main-content container-fluid">
+      <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+        <div>
+          <h3 class="mb-0">
+            <i class="fas fa-random me-2 text-primary"></i>
+            Asignación Manual de Pagos — <%= cliente.name %>
+          </h3>
+          <small class="text-muted">Arrastra un pago disponible hacia una venta pendiente (o haz clic en el pago y luego en la venta).</small>
+        </div>
+        <div class="d-flex align-items-center gap-3 flex-wrap">
+          <div class="form-check form-switch mb-0">
+            <input class="form-check-input" type="checkbox" id="askAmountSwitch">
+            <label class="form-check-label small" for="askAmountSwitch">Preguntar monto parcial al soltar</label>
+          </div>
+          <a href="/sales/client/view/<%= cliente.id %>" class="btn btn-sm btn-outline-secondary">
+            <i class="fas fa-arrow-left me-1"></i> Volver al Cliente
+          </a>
+        </div>
+      </div>
+
+      <div class="row g-3">
+        <!-- COLUMNA IZQUIERDA: PAGOS DISPONIBLES -->
+        <div class="col-12 col-lg-5">
+          <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+              <h5 class="mb-0 text-success"><i class="fas fa-hand-holding-usd me-1"></i> Pagos Disponibles</h5>
+              <span class="badge bg-success" id="countAvailablePays"><%= availablePayments.length %></span>
+            </div>
+            <div class="card-body scroll-col" id="availablePaymentsList">
+              <% if (availablePayments.length === 0) { %>
+              <div class="text-center text-muted py-4" id="noAvailablePaysMsg">
+                No hay pagos con saldo disponible. Puedes desasignar un pago abajo para reasignarlo.
+              </div>
+              <% } else { %>
+              <% availablePayments.forEach(p => {
+                const avail = Helper.fix_number(Number(p.amount) - Number(p.asigned_amount));
+                const typeLabel = p.type === 'money' ? 'Efectivo' : (p.type === 'transfer' ? 'Transferencia / Depósito' : 'Tarjeta');
+              %>
+              <div class="card pay-card mb-2" draggable="true"
+                id="pay_card_<%= p.id %>"
+                data-payment-id="<%= p.id %>"
+                data-available="<%= avail %>"
+                data-amount="<%= p.amount %>"
+                data-asigned="<%= p.asigned_amount %>"
+                ondragstart="onPayDragStart(event, <%= p.id %>)"
+                ondragend="onPayDragEnd(event)"
+                onclick="selectPaymentTap(<%= p.id %>)">
+                <div class="card-body p-3">
+                  <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                      <span class="fw-bold">Pago #<%= p.id %></span>
+                      <span class="badge bg-secondary ms-1"><%= typeLabel %></span>
+                    </div>
+                    <span class="text-success fw-bold fs-5 pay-avail-label">$<%= Helper.money_format(avail) %></span>
+                  </div>
+                  <div class="small text-muted mt-1">
+                    Total: $<%= Helper.money_format(p.amount) %> · Asignado: $<span class="pay-asigned-label"><%= Helper.money_format(p.asigned_amount) %></span>
+                  </div>
+                  <% if (p.bank || p.reference) { %>
+                  <div class="small text-info mt-1">
+                    <%= p.bank ? 'Banco: ' + p.bank : '' %> <%= p.reference ? '· Ref: ' + p.reference : '' %>
+                  </div>
+                  <% } %>
+                  <div class="small text-muted"><%= Helper.format_date(p.createdAt) %></div>
+                </div>
+              </div>
+              <% }) %>
+              <% } %>
+            </div>
+          </div>
+
+          <!-- PAGOS YA ASIGNADOS (PARA DESASIGNAR RÁPIDO) -->
+          <div class="card mt-3">
+            <div class="card-header d-flex justify-content-between align-items-center">
+              <h6 class="mb-0 text-warning"><i class="fas fa-unlink me-1"></i> Pagos con Asignación (Desasignar rápido)</h6>
+              <span class="badge bg-warning text-dark"><%= assignedPayments.length %></span>
+            </div>
+            <div class="card-body p-2" style="max-height: 260px; overflow-y: auto;">
+              <% if (assignedPayments.length === 0) { %>
+              <div class="text-center text-muted small py-2">Sin pagos asignados recientes.</div>
+              <% } else { %>
+              <table class="table table-sm table-bordered mb-0 align-middle">
+                <tbody>
+                  <% assignedPayments.forEach(p => {
+                    const linked = Array.isArray(p.sales) ? p.sales : [];
+                  %>
+                  <tr id="assigned_pay_row_<%= p.id %>">
+                    <td class="small">
+                      <b>#<%= p.id %></b> ($<%= Helper.money_format(p.amount) %>)<br>
+                      <span class="text-muted">Asignado: $<%= Helper.money_format(p.asigned_amount) %></span>
+                      <% if (linked.length > 0) { %>
+                      <br><small class="text-info">Ventas: <%= linked.map(s => '#' + s.id + ' ($' + Helper.money_format(s.amount) + ')').join(', ') %></small>
+                      <% } %>
+                    </td>
+                    <td class="text-end" style="width: 105px;">
+                      <button type="button" class="btn btn-sm btn-warning text-dark fw-bold" onclick="quickUnassign(<%= p.id %>, null, this)">
+                        Desasignar
+                      </button>
+                    </td>
+                  </tr>
+                  <% }) %>
+                </tbody>
+              </table>
+              <% } %>
+            </div>
+          </div>
+        </div>
+
+        <!-- COLUMNA DERECHA: VENTAS PENDIENTES (DROPZONES) -->
+        <div class="col-12 col-lg-7">
+          <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+              <h5 class="mb-0 text-danger"><i class="fas fa-file-invoice-dollar me-1"></i> Ventas con Saldo Pendiente</h5>
+              <span class="badge bg-danger" id="countPendingSales"><%= pendingSales.length %></span>
+            </div>
+            <div class="card-body scroll-col" id="pendingSalesList">
+              <% if (pendingSales.length === 0) { %>
+              <div class="text-center text-muted py-4" id="noPendingSalesMsg">
+                Este cliente no tiene ventas con saldo pendiente.
+              </div>
+              <% } else { %>
+              <% pendingSales.forEach(s => {
+                const total = Helper.fix_number(Number(s.balance || 0) + Number(s.delivery_amount || 0));
+                const collected = Helper.fix_number(Number(s.collected || 0));
+                const pending = Helper.fix_number(total - collected);
+                const sPays = Array.isArray(s.payments) ? s.payments : [];
+              %>
+              <div class="card sale-dropzone mb-3"
+                id="sale_zone_<%= s.id %>"
+                data-sale-id="<%= s.id %>"
+                data-total="<%= total %>"
+                data-collected="<%= collected %>"
+                data-pending="<%= pending %>"
+                ondragover="onSaleDragOver(event)"
+                ondragleave="onSaleDragLeave(event)"
+                ondrop="onSaleDrop(event, <%= s.id %>)"
+                onclick="onSaleTap(<%= s.id %>)">
+                <div class="card-body p-3">
+                  <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+                    <div>
+                      <h5 class="mb-0">
+                        Venta #<%= s.id %>
+                        <a href="/sales/view/<%= s.id %>" target="_blank" class="badge bg-primary ms-1" onclick="event.stopPropagation()">Ver</a>
+                      </h5>
+                      <small class="text-muted"><%= statusLabels[s._status] || s._status %> · <%= Helper.format_date(s.createdAt) %></small>
+                    </div>
+                    <div class="text-end">
+                      <div class="small">Total: <b>$<%= Helper.money_format(total) %></b> · Cobrado: <b class="text-success sale-collected-label">$<%= Helper.money_format(collected) %></b></div>
+                      <div class="text-danger fw-bold fs-5">Pendiente: $<span class="sale-pending-label"><%= Helper.money_format(pending) %></span></div>
+                    </div>
+                  </div>
+                  <div class="mt-2 sale-linked-pays">
+                    <% if (sPays.length > 0) { %>
+                    <small class="text-muted d-block mb-1">Pagos asignados a esta venta:</small>
+                    <% sPays.forEach(sp => { %>
+                    <span class="badge bg-info text-dark me-1 mb-1">
+                      Pago #<%= sp.id %> ($<%= Helper.money_format(sp.amount) %>)
+                      <i class="fas fa-times ms-1 text-danger" style="cursor:pointer;" title="Desasignar de esta venta" onclick="event.stopPropagation(); quickUnassign(<%= sp.id %>, <%= s.id %>, this)"></i>
+                    </span>
+                    <% }) %>
+                    <% } %>
+                  </div>
+                </div>
+              </div>
+              <% }) %>
+              <% } %>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <%- include('../../Layouts/Footer.ejs') %>
+  </div>
+
+  <!-- Modal opcional para monto parcial -->
+  <div class="modal fade" id="partialAmountModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Monto a Asignar</h5>
+          <i class="fas fa-times" style="font-size: 1.2rem; cursor:pointer;" data-bs-dismiss="modal" aria-label="Close"></i>
+        </div>
+        <div class="modal-body">
+          <p class="mb-2" id="partialAmountDesc"></p>
+          <div class="form-group">
+            <label for="partialAmountInput" class="form-label fw-bold">Monto ($)</label>
+            <input type="number" step="0.01" min="0.01" id="partialAmountInput" class="form-control">
+            <small class="text-muted" id="partialAmountMaxHint"></small>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button type="button" class="btn btn-success" id="btnConfirmPartialAssign" onclick="confirmPartialAssign(this)">
+            <i class="fas fa-check me-1"></i> Asignar
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+
+<%- include('../../Layouts/Scripts.ejs') %>
+<script>
+  const partialModal = new bootstrap.Modal(document.getElementById('partialAmountModal'), {});
+  let draggedPaymentId = null;
+  let selectedPaymentId = null;
+  let pendingDrop = null;
+  let isBusy = false;
+
+  const clearSelection = () => {
+    selectedPaymentId = null;
+    document.querySelectorAll('.pay-card.selected-pay').forEach(el => el.classList.remove('selected-pay'));
+    document.querySelectorAll('.sale-dropzone.tap-target').forEach(el => el.classList.remove('tap-target'));
+  };
+
+  const selectPaymentTap = (paymentId) => {
+    if (selectedPaymentId === paymentId) {
+      clearSelection();
+      return;
+    }
+    clearSelection();
+    selectedPaymentId = paymentId;
+    const card = document.getElementById(`pay_card_${paymentId}`);
+    if (card) card.classList.add('selected-pay');
+    document.querySelectorAll('.sale-dropzone').forEach(el => el.classList.add('tap-target'));
+  };
+
+  const onPayDragStart = (event, paymentId) => {
+    draggedPaymentId = paymentId;
+    event.dataTransfer.setData('text/plain', String(paymentId));
+    event.dataTransfer.effectAllowed = 'move';
+    event.currentTarget.classList.add('dragging');
+  };
+
+  const onPayDragEnd = (event) => {
+    event.currentTarget.classList.remove('dragging');
+    document.querySelectorAll('.sale-dropzone.drag-over').forEach(el => el.classList.remove('drag-over'));
+  };
+
+  const onSaleDragOver = (event) => {
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'move';
+    event.currentTarget.classList.add('drag-over');
+  };
+
+  const onSaleDragLeave = (event) => {
+    event.currentTarget.classList.remove('drag-over');
+  };
+
+  const onSaleDrop = (event, saleId) => {
+    event.preventDefault();
+    event.currentTarget.classList.remove('drag-over');
+    const pid = Number(event.dataTransfer.getData('text/plain') || draggedPaymentId);
+    draggedPaymentId = null;
+    if (!pid) return;
+    handleAssignRequest(pid, saleId);
+  };
+
+  const onSaleTap = (saleId) => {
+    if (!selectedPaymentId) return;
+    const pid = selectedPaymentId;
+    clearSelection();
+    handleAssignRequest(pid, saleId);
+  };
+
+  const handleAssignRequest = (paymentId, saleId) => {
+    if (isBusy) return;
+    const payCard = document.getElementById(`pay_card_${paymentId}`);
+    const saleZone = document.getElementById(`sale_zone_${saleId}`);
+    if (!payCard || !saleZone) return;
+
+    const avail = Number.parseFloat(payCard.dataset.available) || 0;
+    const pend = Number.parseFloat(saleZone.dataset.pending) || 0;
+    const maxAmt = fix_number(Math.min(avail, pend));
+
+    if (maxAmt <= 0) {
+      return errorMessage('No hay saldo disponible o pendiente para asignar');
+    }
+
+    const askPartial = document.getElementById('askAmountSwitch').checked;
+    if (askPartial) {
+      pendingDrop = { paymentId, saleId, maxAmt };
+      document.getElementById('partialAmountDesc').innerHTML = `Asignar del <b>Pago #${paymentId}</b> a la <b>Venta #${saleId}</b>:`;
+      const inp = document.getElementById('partialAmountInput');
+      inp.value = maxAmt.toFixed(2);
+      inp.max = maxAmt.toFixed(2);
+      document.getElementById('partialAmountMaxHint').innerText = `Máximo asignable: $${money_format(maxAmt)}`;
+      document.getElementById('btnConfirmPartialAssign').disabled = false;
+      partialModal.show();
+    } else {
+      executeManualAssign(paymentId, saleId, maxAmt);
+    }
+  };
+
+  const confirmPartialAssign = (btn) => {
+    if (!pendingDrop || isBusy) return;
+    const amt = Number.parseFloat(document.getElementById('partialAmountInput').value);
+    if (Number.isNaN(amt) || amt <= 0 || amt > pendingDrop.maxAmt) {
+      return errorMessage(`Ingresa un monto entre $0.01 y $${money_format(pendingDrop.maxAmt)}`);
+    }
+    btn.disabled = true;
+    partialModal.hide();
+    executeManualAssign(pendingDrop.paymentId, pendingDrop.saleId, fix_number(amt));
+  };
+
+  const executeManualAssign = async (paymentId, saleId, amount) => {
+    if (isBusy) return;
+    isBusy = true;
+
+    try {
+      const response = await fetch('/sales/client/assign_payment_manual', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ payment_id: paymentId, sale_id: saleId, amount })
+      });
+      const res = await response.json();
+      if (res.status !== 'success') {
+        return errorMessage(res.message || 'No se pudo asignar el pago');
+      }
+
+      successMessage(res.message || 'Pago asignado correctamente');
+
+      // Actualizar tarjeta de pago en el DOM
+      const payCard = document.getElementById(`pay_card_${paymentId}`);
+      if (payCard) {
+        const remPay = fix_number(res.data.remaining_payment);
+        if (remPay <= 0) {
+          payCard.remove();
+        } else {
+          payCard.dataset.available = remPay;
+          payCard.dataset.asigned = res.data.payment.asigned_amount;
+          payCard.querySelector('.pay-avail-label').innerText = `$${money_format(remPay)}`;
+          payCard.querySelector('.pay-asigned-label').innerText = money_format(res.data.payment.asigned_amount);
+        }
+      }
+
+      // Actualizar tarjeta de venta en el DOM
+      const saleZone = document.getElementById(`sale_zone_${saleId}`);
+      if (saleZone) {
+        const remSale = fix_number(res.data.remaining_sale);
+        if (remSale <= 0) {
+          saleZone.remove();
+        } else {
+          saleZone.dataset.collected = res.data.sale.collected;
+          saleZone.dataset.pending = remSale;
+          saleZone.querySelector('.sale-collected-label').innerText = `$${money_format(res.data.sale.collected)}`;
+          saleZone.querySelector('.sale-pending-label').innerText = money_format(remSale);
+          const linkedDiv = saleZone.querySelector('.sale-linked-pays');
+          linkedDiv.insertAdjacentHTML('beforeend', `
+            <span class="badge bg-info text-dark me-1 mb-1">
+              Pago #${paymentId} ($${money_format(res.data.assigned_amount)})
+              <i class="fas fa-times ms-1 text-danger" style="cursor:pointer;" title="Desasignar de esta venta" onclick="event.stopPropagation(); quickUnassign(${paymentId}, ${saleId}, this)"></i>
+            </span>`);
+        }
+      }
+
+      document.getElementById('countAvailablePays').innerText = document.querySelectorAll('#availablePaymentsList .pay-card').length;
+      document.getElementById('countPendingSales').innerText = document.querySelectorAll('#pendingSalesList .sale-dropzone').length;
+    } catch (err) {
+      console.error(err);
+      errorMessage('Error de conexión al asignar el pago');
+    } finally {
+      isBusy = false;
+      pendingDrop = null;
+    }
+  };
+
+  const quickUnassign = async (paymentId, saleId, el) => {
+    if (isBusy) return;
+    isBusy = true;
+    if (el) {
+      el.disabled = true;
+      el.style.pointerEvents = 'none';
+    }
+
+    try {
+      const payload = saleId ? { payment_id: paymentId, sale_id: saleId } : { payment_id: paymentId };
+      const response = await fetch('/sales/client/unassign_payment', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const res = await response.json();
+      if (res.status === 'success') {
+        successMessage(res.message || 'Pago desasignado');
+        setTimeout(() => window.location.reload(), 650);
+      } else {
+        errorMessage(res.message || 'No se pudo desasignar el pago');
+        isBusy = false;
+        if (el) {
+          el.disabled = false;
+          el.style.pointerEvents = 'auto';
+        }
+      }
+    } catch (err) {
+      console.error(err);
+      errorMessage('Error de conexión al desasignar');
+      isBusy = false;
+      if (el) {
+        el.disabled = false;
+        el.style.pointerEvents = 'auto';
+      }
+    }
+  };
+</script>
+
+</html>

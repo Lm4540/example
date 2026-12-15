@@ -42,6 +42,7 @@
 	</a>
 	<div class="dropdown-menu dropdown-menu-center" style="min-width: 250px;">
 	  <a class="list-group-item" href="javascript:void(0)" onclick="create_payment()"><i class="fas fa-clipboard-list mr-3"></i>Registrar pago</a>
+    ${(user.id == 1 || user.id == 20) ? `<a class="list-group-item" href="/sales/client/${cliente.id}/assign_payments"><i class="fas fa-random mr-3"></i>Asignar Pagos (Manual)</a>` : ''}
     ${in_process !== null && !cliente.proccess_client ? `<a class="list-group-item" href="javascript:void(0)" onclick="moveSaleToVarios(${in_process.id}, this)"><i class="fas fa-exchange-alt mr-3"></i>Pasar a varios</a>` : ''}
     <a class="list-group-item" href="javascript:void(0)" data-bs-toggle="modal" data-bs-target="#block_clientModal"><i class="fas fa-clipboard-list mr-3"></i>Bloquear-Reportar / Desbloquear</a>
 	 
@@ -488,7 +489,12 @@
 
           <div class="card">
             <div class="card-header text-center">
-              <h3>Pagos Registrados</h3>
+              <h3 class="mb-1">Pagos Registrados</h3>
+              <% if (user.id == 1 || user.id == 20) { %>
+              <a href="/sales/client/<%= cliente.id %>/assign_payments" class="btn btn-sm btn-outline-primary mt-1">
+                <i class="fas fa-random me-1"></i> Asignar Pagos (Drag & Drop)
+              </a>
+              <% } %>
             </div>
             <div class="card-body pb-3 table-responsive">
               <% if (payments.length > 0) { %>
@@ -523,6 +529,12 @@
                       $<%= Helper.money_format(payment.amount) %>
                       <% if (payment.asigned_amount < payment.amount) { %>
                       <br> <span class="text-success"> Saldo a Favor ($<%= Helper.money_format(payment.amount - payment.asigned_amount) %>)</span>
+                      <% } %>
+                      <% if (payment.asigned_amount > 0) { %>
+                      <br><a href="/sales/view_payment_sales/<%= payment.id %>" target="_blank" class="badge bg-purple mt-1">Ver Ventas</a>
+                      <% } %>
+                      <% if ((user.id == 1 || user.id == 20) && payment.asigned_amount > 0) { %>
+                      <br><button type="button" class="badge bg-warning text-dark border-0 mt-1" onclick="openUnassignModal('<%= payment.id %>')">Desasignar</button>
                       <% } %>
                       <% if (permission.includes('revert_client_payment') && (Date.now() - new Date(payment.createdAt).getTime()) <= (3 * 24 * 60 * 60 * 1000)) { %>
                       <br><button type="button" class="badge bg-danger border-0 mt-1" onclick="revert_payment('<%= payment.id %>', this)">Revertir Pago</button>
@@ -598,7 +610,10 @@
 
 
                 </h3>
+                <% if (!cliente.proccess_client) { %>
+
                 <a href="/sales/client/edit/<%= cliente.id %>" class="btn btn-soft-secondary ml-3" <%= permission.includes('update_client') || cliente.seller == user.employee ? '' : 'disabled' %>>Editar</a>
+                <% } %>
               </div>
               <h5 class="text-800">Vendedor Asignado</h5>
               <p class="text-800"><%= seller.name %></p>
@@ -737,6 +752,30 @@
     </div>
   </div>
 
+  <% if (user.id == 1 || user.id == 20) { %>
+  <!-- Modal Confirmar Desasignación de Pago -->
+  <div class="modal fade" id="unassignPaymentModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title"><i class="fas fa-unlink text-warning me-1"></i> Quitar Asignación de Pago</h5>
+          <i class="fas fa-times" style="font-size: 1.2rem; cursor:pointer;" data-bs-dismiss="modal" aria-label="Close"></i>
+        </div>
+        <div class="modal-body">
+          <p class="mb-2">¿Confirmas quitar la asignación del pago <b id="unassignPaymentIdLabel">#</b>?</p>
+          <p class="text-muted small mb-0">Se restará el monto cobrado de las ventas vinculadas y el pago quedará disponible como saldo a favor para reasignarlo manualmente.</p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button type="button" class="btn btn-warning text-dark fw-bold" id="btnConfirmUnassign" onclick="confirmUnassignPayment(this)">
+            <i class="fas fa-unlink me-1"></i> Sí, Desasignar
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <% } %>
+
 </body>
 
 <%- include('../../Layouts/Scripts.ejs') %>
@@ -762,7 +801,9 @@
     confirmBtn.disabled = true;
 
     try {
-      const response = await fetch(`/utils/process_clients/${saleId}`, { credentials: 'same-origin' });
+      const response = await fetch(`/utils/process_clients/${saleId}`, {
+        credentials: 'same-origin'
+      });
       const res = await response.json();
       if (res.status !== 'success') {
         return errorMessage(res.message || 'No se pudieron cargar los perfiles de proceso');
@@ -808,8 +849,13 @@
       const response = await fetch('/utils/move_sale_to_varios', {
         method: 'POST',
         credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ sale: moveSaleTargetId, target_client: targetClientId })
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          sale: moveSaleTargetId,
+          target_client: targetClientId
+        })
       });
       const res = await response.json();
       if (res.status === 'success' && res.redirect) {
@@ -831,6 +877,56 @@
       btn.innerHTML = originalHtml;
     }
   };
+
+  <% if (user.id == 1 || user.id == 20) { %>
+  const unassignPaymentModal = new bootstrap.Modal(document.getElementById('unassignPaymentModal'), {});
+  let unassignTargetPaymentId = null;
+  let unassigningPayment = false;
+
+  const openUnassignModal = (paymentId) => {
+    if (unassigningPayment) return;
+    unassignTargetPaymentId = paymentId;
+    document.getElementById('unassignPaymentIdLabel').innerText = `#${paymentId}`;
+    const btn = document.getElementById('btnConfirmUnassign');
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fas fa-unlink me-1"></i> Sí, Desasignar';
+    unassignPaymentModal.show();
+  };
+
+  const confirmUnassignPayment = async (btn) => {
+    if (!unassignTargetPaymentId || unassigningPayment) return;
+    unassigningPayment = true;
+    btn.disabled = true;
+    const originalHtml = btn.innerHTML;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Desasignando...';
+
+    try {
+      const response = await fetch('/sales/client/unassign_payment', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ payment_id: unassignTargetPaymentId })
+      });
+      const res = await response.json();
+      if (res.status === 'success') {
+        successMessage(res.message || 'Pago desasignado correctamente');
+        unassignPaymentModal.hide();
+        setTimeout(() => window.location.reload(), 900);
+      } else {
+        errorMessage(res.message || 'No se pudo desasignar el pago');
+        unassigningPayment = false;
+        btn.disabled = false;
+        btn.innerHTML = originalHtml;
+      }
+    } catch (err) {
+      console.error(err);
+      errorMessage('Error de conexión al desasignar el pago');
+      unassigningPayment = false;
+      btn.disabled = false;
+      btn.innerHTML = originalHtml;
+    }
+  };
+  <% } %>
 </script>
 
 </html>

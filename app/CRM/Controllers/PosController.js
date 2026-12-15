@@ -921,6 +921,9 @@ module.exports = {
                     : 0;
                 const incomingCash = Number.parseFloat(data.cash) || 0;
                 const effectivePaid = Helper.fix_number(collectedSale + incomingPos + incomingCash);
+                if (effectivePaid > totalSale) {
+                    return res.json({ status: 'errorMessage', message: `El monto total de los pagos ($${Helper.money_format(effectivePaid)}) no puede ser mayor al monto del pedido ($${Helper.money_format(totalSale)})` });
+                }
                 if (sale._status !== 'collected' && effectivePaid < totalSale) {
                     return res.json({ status: 'errorMessage', message: 'Esta orden es Cobro Contra Entrega y no puede facturarse hasta registrar el pago completo' });
                 }

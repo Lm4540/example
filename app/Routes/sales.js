@@ -4,6 +4,7 @@ const SaleController = require('../CRM/Controllers/SaleController');
 const InvoiceController = require('../CRM/Controllers/InvoiceController');
 const Auth = require("../System/Middleware/Auth");
 const PromotionController = require('../CRM/Controllers/PromotionController');
+const PaymentAssignmentController = require('../CRM/Controllers/PaymentAssignmentController');
 
 // Home page route.
 router.get("/", function (req, res) {
@@ -20,6 +21,9 @@ router.post('/client/create', ClientController.createClient);
 router.post('/client/create_payment', SaleController.createPayment);
 router.post('/client/create_payment2', SaleController.createPayment2);
 router.post('/client/revert_payment', (req, res, next) => Auth.HasPermission(req, res, next, ['revert_client_payment']), SaleController.revertPayment);
+router.post('/client/unassign_payment', PaymentAssignmentController.unassignPayment);
+router.get('/client/:id(\\d+)/assign_payments', PaymentAssignmentController.assignView);
+router.post('/client/assign_payment_manual', PaymentAssignmentController.assignManual);
 
 router.post('/client/re_payment', SaleController.relacionar_pago);
 
@@ -44,6 +48,7 @@ router.get('/sale_in_room', SaleController.saleInRoomView);
 router.get('/view/:id(\\d+)', SaleController.viewSale);
 router.get('/view_cost/:id(\\d+)', SaleController.viewSaleCost);
 router.get('/view_pays/:id(\\d+)', SaleController.viewPayments);
+router.get('/view_payment_sales/:id(\\d+)', PaymentAssignmentController.viewPaymentSales);
 
 router.get('/inProccess', SaleController.inProccess);
 

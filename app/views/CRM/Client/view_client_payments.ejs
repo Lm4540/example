@@ -219,6 +219,7 @@
     //Procesar la respuest para que me guarde los productos en cuestion en una variable
     let res = await response.json();
     console.log(res)
+    const can_unassign_payment = <%= (user.id == 1 || user.id == 20) ? 'true' : 'false' %>;
     res.details.forEach(payment => {
       let tr = document.createElement('tr');
       let content = '';
@@ -235,6 +236,8 @@
                         ${payment.asigned_amount < payment.amount ? 
                         '<br> <span class="text-success"> Saldo a Favor ($' + money_format(payment.amount - payment.asigned_amount) + ')</span>'
                         : ''}
+                        ${Number(payment.asigned_amount) > 0 ? `<br><a href="/sales/view_payment_sales/${payment.id}" target="_blank" class="badge bg-purple mt-1">Ver Ventas</a>` : ''}
+                        ${(can_unassign_payment && Number(payment.asigned_amount) > 0) ? `<br><button type="button" class="badge bg-warning text-dark border-0 mt-1" onclick="openUnassignModal('${payment.id}')">Desasignar</button>` : ''}
                         ${(can_revert_payment && is_payment_recent(payment.createdAt)) ? `<br><button type="button" class="badge bg-danger border-0 mt-1" onclick="revert_payment('${payment.id}', this)">Revertir Pago</button>` : ''}
                     </td>`;
 
@@ -253,6 +256,8 @@
                         ${payment.asigned_amount < payment.amount ? 
                         '<br> <span class="text-success"> Saldo a Favor ($' + money_format(payment.amount - payment.asigned_amount) + ')</span>'
                         : ''}
+                        ${Number(payment.asigned_amount) > 0 ? `<br><a href="/sales/view_payment_sales/${payment.id}" target="_blank" class="badge bg-purple mt-1">Ver Ventas</a>` : ''}
+                        ${(can_unassign_payment && Number(payment.asigned_amount) > 0) ? `<br><button type="button" class="badge bg-warning text-dark border-0 mt-1" onclick="openUnassignModal('${payment.id}')">Desasignar</button>` : ''}
                         ${(can_revert_payment && is_payment_recent(payment.createdAt)) ? `<br><button type="button" class="badge bg-danger border-0 mt-1" onclick="revert_payment('${payment.id}', this)">Revertir Pago</button>` : ''}
                     </td>`;
 

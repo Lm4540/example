@@ -1061,6 +1061,12 @@
     if (bank === '') return errorMessage('Por favor, escriba el banco donde se recibe el pago');
     if (reference === '') return errorMessage('Por favor, escriba la referencia del pago');
 
+    const cashInputNow = Number.parseFloat(document.getElementById('posCashAmount').value) || 0;
+    const projectedTotal = fix_number(posTransaction.old_pays + posTransaction.pos + cashInputNow + amount);
+    if (projectedTotal > posTransaction.total) {
+      return errorMessage(`El monto de los pagos ($${money_format(projectedTotal)}) no puede ser mayor al monto del pedido ($${money_format(posTransaction.total)})`);
+    }
+
     const id = posPayCounter++;
     const pay = {
       id,
@@ -1111,8 +1117,12 @@
 
     recalcPosTotals();
     const cashInput = Number.parseFloat(document.getElementById('posCashAmount').value) || 0;
-    const restante = fix_number(posTransaction.total - cashInput - posTransaction.old_pays - posTransaction.pos);
+    const totalPagado = fix_number(posTransaction.old_pays + posTransaction.pos + cashInput);
+    const restante = fix_number(posTransaction.total - totalPagado);
 
+    if (totalPagado > posTransaction.total) {
+      return errorMessage(`El monto total de los pagos ($${money_format(totalPagado)}) no puede ser mayor al monto del pedido ($${money_format(posTransaction.total)})`);
+    }
     if (restante > 0) {
       return errorMessage(`El pago aún no cubre el total del pedido. Falta: $${money_format(restante)}`);
     }
