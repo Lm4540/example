@@ -204,10 +204,13 @@
                     %>
                     <tr class="text-center">
                       <td>#<%= sale.id %></td>
-                      <td data-name="<%= clients[sale.client] || 'Cliente #' + sale.client %>">
+                      <td data-name="<%= clients[sale.client] || 'Cliente #' + sale.client %> <%= (sale.delivery_type === 'cobro_contra_entrega' && sale.delivery_contact) ? sale.delivery_contact : '' %>">
                         <a href="/sales/client/view/<%= sale.client %>" class="fw-bold">
                           <%= clients[sale.client] || ('Cliente #' + sale.client) %>
                         </a>
+                        <% if (sale.delivery_type === 'cobro_contra_entrega' && sale.delivery_contact) { %>
+                        <br><small class="text-info fw-bold"><%= sale.delivery_contact %></small>
+                        <% } %>
                       </td>
                       <td>
                         <% if (sale._status == "transport") { %>
@@ -308,12 +311,15 @@
                     <% finalizedSellerSales.forEach(sale => {
                       const totalS = Helper.fix_number(Number.parseFloat(sale.balance || 0) + Number.parseFloat(sale.delivery_amount || 0));
                     %>
-                    <tr class="text-center history-row" data-name="<%= (clients[sale.client] || '').toLowerCase() %>">
+                    <tr class="text-center history-row" data-name="<%= (clients[sale.client] || '').toLowerCase() %> <%= (sale.delivery_type === 'cobro_contra_entrega' && sale.delivery_contact) ? sale.delivery_contact.toLowerCase() : '' %>">
                       <td>#<%= sale.id %></td>
                       <td>
                         <a href="/sales/client/view/<%= sale.client %>">
                           <%= clients[sale.client] || ('Cliente #' + sale.client) %>
                         </a>
+                        <% if (sale.delivery_type === 'cobro_contra_entrega' && sale.delivery_contact) { %>
+                        <br><small class="text-info fw-bold"><%= sale.delivery_contact %></small>
+                        <% } %>
                       </td>
                       <td><%= Helper.date_to_spanish(sale.createdAt) %></td>
                       <td>$<%= Helper.money_format(totalS) %></td>

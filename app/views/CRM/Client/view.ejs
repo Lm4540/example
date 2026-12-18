@@ -375,7 +375,12 @@
                   <% finalized.forEach((order, index) => { %>
                   <tr>
                     <% if (order._status == 'revoked') { %>
-                    <td><%= order.id %></td>
+                    <td>
+                      <%= order.id %>
+                      <% if (cliente.proccess_client && order.delivery_type === 'cobro_contra_entrega' && order.delivery_contact) { %>
+                      <br><small class="text-info fw-bold"><%= order.delivery_contact %></small>
+                      <% } %>
+                    </td>
                     <td>$0.00 <small class="text-danger">(Original: $<%= Helper.money_format(Number.parseFloat(order.balance) + Number.parseFloat(order.delivery_amount)) %>)</small></td>
                     <td class="text-center">
                       --
@@ -393,7 +398,12 @@
                       <% } %>
                     </td>
                     <% } else { %>
-                    <td><%= order.id %></td>
+                    <td>
+                      <%= order.id %>
+                      <% if (cliente.proccess_client && order.delivery_type === 'cobro_contra_entrega' && order.delivery_contact) { %>
+                      <br><small class="text-info fw-bold"><%= order.delivery_contact %></small>
+                      <% } %>
+                    </td>
                     <td>$<%= Helper.money_format(Number.parseFloat(order.balance) + Number.parseFloat(order.delivery_amount)) %></td>
                     <td>
                       $<%= Helper.money_format(order.collected) %>

@@ -306,11 +306,15 @@
     //Procesar la respuest para que me guarde los productos en cuestion en una variable
     let res = await response.json();
     console.log(res)
+    const is_process_client = <%= cliente.proccess_client ? 'true' : 'false' %>;
     res.details.forEach(order => {
       let tr = document.createElement('tr');
       let content = ``;
+      const codReceiverHtml = (is_process_client && order.delivery_type === 'cobro_contra_entrega' && order.delivery_contact)
+        ? `<br><small class="text-info fw-bold">${order.delivery_contact}</small>`
+        : '';
       if (order._status == 'revoked') {
-        content += `<td>${order.id}</td>
+        content += `<td>${order.id}${codReceiverHtml}</td>
                       <td>$0.00 <small class="text-danger">(Original: $${ money_format(Number.parseFloat(order.balance) + Number.parseFloat(order.delivery_amount))})</small></td>
                       <td class="text-center">
                         --
@@ -327,7 +331,7 @@
         }
         content += `</td>`;
       } else {
-        content += `<td>${order.id }</td>
+        content += `<td>${order.id }${codReceiverHtml}</td>
                     <td>$${ money_format(Number.parseFloat(order.balance) + Number.parseFloat(order.delivery_amount)) }</td>
                     <td>
                       $${ money_format(order.collected) }

@@ -79,10 +79,13 @@
           <tbody id="tabla-completa">
             <% sales.forEach(sale => { %>
             <tr class="text-center">
-              <td data-name="<%= clients[sale.client] %>">
+              <td data-name="<%= clients[sale.client] %> <%= (sale.delivery_type === 'cobro_contra_entrega' && sale.delivery_contact) ? sale.delivery_contact : '' %>">
                 <a href="/sales/client/view/<%= sale.client %>">
                   <%= clients[sale.client] %>
                 </a>
+                <% if (sale.delivery_type === 'cobro_contra_entrega' && sale.delivery_contact) { %>
+                <br><small class="text-info fw-bold"><%= sale.delivery_contact %></small>
+                <% } %>
               </td>
               <td>
 
