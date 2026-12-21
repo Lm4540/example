@@ -2754,7 +2754,7 @@ module.exports = {
     },
 
 
-    invalidation_dte: async (req, res) => {
+    invalidation_dte_old: async (req, res) => {
         let isValid = false;
         let data = req.body;
         let sucursal = await Sucursal.findByPk(req.session.sucursal);
@@ -2932,6 +2932,235 @@ module.exports = {
         }
 
 
+
+    },
+
+
+    invalidation_dte: async (req, res) => {
+        let isValid = false;
+        let data = req.body;
+        let sucursalId = req.session.sucursal || req.session.userSession?.employee?.sucursal;
+        let sucursal = sucursalId ? await Sucursal.findByPk(sucursalId) : null;
+        let caja = sucursal ? await PettyCash.findOne({ where: { sucursal: sucursal.id }, order: [['id', 'ASC']] }) : null;
+        if (sucursal == null || caja === null) { return res.json({ status: 'errorMessage', message: 'Sucursal o Caja no encontradas' }); }
+
+        // Estructurar fecha y hora del evento (YYYY-MM-DD y HH:MM:SS)
+        const fechaActual = new Date();
+        const diaFormateado = String(fechaActual.getDate()).padStart(2, '0');
+        const mesFormateado = String(fechaActual.getMonth() + 1).padStart(2, '0');
+        const horasFormateadas = String(fechaActual.getHours()).padStart(2, '0');
+        const minutosFormateados = String(fechaActual.getMinutes()).padStart(2, '0');
+        const segundosFormateados = String(fechaActual.getSeconds()).padStart(2, '0');
+
+        let dte_anulado = await DTE_Model.findByPk(data.dte_anular);
+
+        if (!dte_anulado || dte_anulado.invalidacion !== null || dte_anulado.nc !== null) {
+            return res.json({
+                status: 'errorMessage',
+                message: 'Este DTE ya ha sido Anulado o tiene documentos relacionados',
+            });
+        }
+
+        const selloRecibido = String(
+            dte_anulado.responseMH?.selloRecibido ||
+            dte_anulado.dte?.selloRecibido ||
+            dte_anulado.dte?.responseMH?.selloRecibido ||
+            ''
+        ).trim();
+
+        if (selloRecibido.length !== 40) {
+            return res.json({
+                status: 'errorMessage',
+                message: 'El DTE seleccionado no posee un selloRecibido válido de 40 caracteres para poder invalidarse',
+            });
+        }
+
+        // Extraer datos del receptor según el tipo de DTE/Evento
+        const rawDte = dte_anulado.dte || {};
+        const receptorSrc = (String(dte_anulado.tipo) === '14' ? rawDte.sujetoExcluido : null)
+            || rawDte.receptor
+            || rawDte.sujetoExcluido
+            || rawDte.donante
+            || rawDte.documento
+            || null;
+
+        let receptor_tipoDocumento = null;
+        let receptor_numDocumento = null;
+
+        if (receptorSrc) {
+            if (receptorSrc.tipoDocumento && (receptorSrc.numDocumento || receptorSrc.nit)) {
+                receptor_tipoDocumento = String(receptorSrc.tipoDocumento).trim() || null;
+                receptor_numDocumento = String(receptorSrc.numDocumento || receptorSrc.nit).trim() || null;
+            } else if (receptorSrc.nit) {
+                receptor_tipoDocumento = '36';
+                receptor_numDocumento = String(receptorSrc.nit).trim() || null;
+            } else if (receptorSrc.numDocumento) {
+                receptor_tipoDocumento = receptorSrc.tipoDocumento ? String(receptorSrc.tipoDocumento).trim() : '13';
+                receptor_numDocumento = String(receptorSrc.numDocumento).trim() || null;
+            }
+        }
+
+        if (receptor_numDocumento && receptor_numDocumento.length > 20) {
+            receptor_numDocumento = receptor_numDocumento.slice(0, 20);
+        }
+        if (!receptor_numDocumento) {
+            receptor_tipoDocumento = null;
+            receptor_numDocumento = null;
+        }
+
+        const rawNombreReceptor = receptorSrc?.nombre ? String(receptorSrc.nombre).trim() : '';
+        const receptor_nombre = rawNombreReceptor.length > 0 ? rawNombreReceptor.slice(0, 250) : null;
+
+        const rawTelReceptor = receptorSrc?.telefono ? String(receptorSrc.telefono).trim() : '';
+        const receptor_telefono = (rawTelReceptor.length >= 8 && rawTelReceptor.length <= 30) ? rawTelReceptor : null;
+
+        const rawCorreoReceptor = receptorSrc?.correo ? String(receptorSrc.correo).trim() : '';
+        const receptor_correo = (rawCorreoReceptor.length > 0 && rawCorreoReceptor.length <= 100) ? rawCorreoReceptor : null;
+
+        const tipoAnulacion = Number.parseInt(data.tipoAnulacion, 10);
+        const rawMotivo = data.motivoAnulacion ? String(data.motivoAnulacion).trim() : '';
+        const motivoAnulacion = (tipoAnulacion === 3 || rawMotivo.length > 0)
+            ? (rawMotivo.length > 0 ? rawMotivo.slice(0, 200) : null)
+            : null;
+
+        const rawCodigoR = data.codigoGeneracionR ? String(data.codigoGeneracionR).trim().toUpperCase() : '';
+        const codigoGeneracionR = (tipoAnulacion !== 2 && rawCodigoR.length === 36) ? rawCodigoR : null;
+
+        const rawNumeroControl = rawDte.identificacion?.numeroControl ? String(rawDte.identificacion.numeroControl).trim() : '';
+        const numeroControl = rawNumeroControl.length === 31 ? rawNumeroControl : null;
+
+        const rawFusion = data.fusion ? String(data.fusion).trim() : '';
+        const fusion = /^([0-9]{14}|[0-9]{9})$/.test(rawFusion) ? rawFusion : null;
+
+        const baseEmisor = sucursal.dte_emisor || {};
+        const codEstableMH = String(sucursal.codEstableMH || sucursal.codEstable || 'M001').padStart(4, '0').slice(0, 4);
+        const codEstable = (sucursal.codEstable && String(sucursal.codEstable).trim() !== '')
+            ? String(sucursal.codEstable).trim().slice(0, 10)
+            : null;
+        const codPuntoVentaMH = String(caja.codPuntoVentaMH || caja.codPuntoVenta || 'P001').padStart(4, '0').slice(0, 4);
+        const codPuntoVenta = (caja.codPuntoVenta && String(caja.codPuntoVenta).trim() !== '')
+            ? String(caja.codPuntoVenta).trim().slice(0, 15)
+            : null;
+
+        let dte_json = {
+            identificacion: {
+                version: 3,
+                ambiente: process.env.DTE_AMBIENTE,
+                codigoGeneracion: DTEController.generarCodigoGeneracion(),
+                fecEmi: `${fechaActual.getFullYear()}-${mesFormateado}-${diaFormateado}`,
+                horEmi: `${horasFormateadas}:${minutosFormateados}:${segundosFormateados}`,
+                fusion: fusion,
+            },
+            emisor: {
+                nit: String(baseEmisor.nit || process.env.COMPANY_DUI_NIT || '').trim(),
+                nombre: String(baseEmisor.nombre || process.env.COMPANY_LEGAL_NAME || '').trim().slice(0, 250),
+                codEstableMH: codEstableMH,
+                codEstable: codEstable,
+                codPuntoVentaMH: codPuntoVentaMH,
+                codPuntoVenta: codPuntoVenta,
+                telefono: String(baseEmisor.telefono || process.env.COMPNY_TEL || '').trim().slice(0, 30),
+                correo: String(baseEmisor.correo || process.env.COMPANY_EMAIL || '').trim().slice(0, 100),
+            },
+            documento: {
+                tipoDte: String(rawDte.identificacion?.tipoDte || rawDte.identificacion?.tipoEvento || dte_anulado.tipo),
+                codigoGeneracion: String(dte_anulado.codigo || rawDte.identificacion?.codigoGeneracion || '').trim().toUpperCase(),
+                selloRecibido: selloRecibido,
+                numeroControl: numeroControl,
+                fecEmi: String(rawDte.identificacion?.fecEmi || dte_anulado.fecEmi || '').slice(0, 10),
+                codigoGeneracionR: codigoGeneracionR,
+                tipoDocumento: receptor_tipoDocumento,
+                numDocumento: receptor_numDocumento,
+                nombre: receptor_nombre,
+                telefono: receptor_telefono,
+                correo: receptor_correo,
+            },
+            motivo: {
+                tipoAnulacion: tipoAnulacion,
+                motivoAnulacion: motivoAnulacion,
+                nombreResponsable: String(data.nombreResponsable || '').trim().slice(0, 100),
+                tipDocResponsable: String(data.tipDocResponsable || '').trim(),
+                numDocResponsable: String(data.numDocResponsable || '').trim().slice(0, 20),
+                nombreSolicita: String(data.nombreSolicita || '').trim().slice(0, 100),
+                tipDocSolicita: String(data.tipDocSolicita || '').trim(),
+                numDocSolicita: String(data.numDocSolicita || '').trim().slice(0, 20),
+            }
+        };
+
+        isValid = dteValidator.validateAnulacion(dte_json);
+
+        if (!isValid.isValid) {
+            return res.json({
+                status: 'errorMessage',
+                message: 'El DTE no cumple con la validacion minima',
+                errors: isValid.errors,
+                json: dte_json
+            });
+        }
+
+        try {
+
+            let enviado = await DTEController.transmitirInvalidacion(dte_json);
+
+            console.log(enviado.data);
+
+            if (enviado.status === 'errorFirma') {
+                throw new Error("Error al firmar el DTE, verifique la configuracion de la firma electronica");
+            } else if (enviado.status === 'errorToken') {
+                throw new Error(enviado.message);
+            } else if (enviado.status === 'errorFatal') {
+                throw new Error(enviado.message);
+            } else if (enviado.status === 'errorRejected') {
+                return res.json({
+                    status: 'errorMessage',
+                    message: 'La Solicitud fue rechazada por MH',
+                    responseMH: enviado.data,
+                    json: dte_json
+                });
+            } else if (enviado.status === 'success') {
+
+                dte_json.selloRecibido = enviado.data?.selloRecibido || null;
+                dte_json.firmaElectronica = enviado.firma || null;
+
+                let dteModel = {
+                    sale: null,
+                    sucursal: sucursal.id,
+                    caja: caja.id,
+                    codigo: dte_json.identificacion.codigoGeneracion,
+                    contingencia: null,
+                    tipo: 'anulacion',
+                    trasnmitido: true,
+                    entregado: false,
+                    responseMH: enviado.data,
+                    correlativo: null,
+                    dte: dte_json,
+                    intentos: 1,
+                    _errors: null,
+                    fecEmi: dte_json.identificacion.fecEmi,
+                    client_label: receptor_nombre,
+                    pdf_version: dte_json.identificacion.version,
+                };
+
+                return await sequelize.transaction(async (t) => {
+                    dteModel = await DTE_Model.create(dteModel, { transaction: t });
+
+                    dte_anulado.invalidacion = dteModel.id;
+                    await dte_anulado.save({ transaction: t });
+
+                    return res.json({
+                        status: 'success',
+                        json: dteModel,
+                        message: 'Orden procesada correctamente, DTE enviado exitosamente',
+                    });
+                });
+            }
+        } catch (error) {
+            return res.json({
+                status: 'errorMessage',
+                message: 'Error: ' + (error.message ? error.message : ''),
+                error,
+                json: dte_json
+            });
+        }
 
     },
 

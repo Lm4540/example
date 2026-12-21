@@ -431,7 +431,7 @@ async function transmitirInvalidacion(dteData) {
     var payload = {
         ambiente: variables.DTE_AMBIENTE,
         idEnvio: new Date().getTime(), // ID único para este intento de envío
-        version: 2,
+        version: dteData?.identificacion?.version || 3,
         documento: dteFirmado.data,
     };
 
