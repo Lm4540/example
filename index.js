@@ -19,8 +19,8 @@ app.use(session);
 app.set('views', path.join(__dirname, 'app', 'views'));
 app.set('view engine', 'ejs');
 app.set('trust proxy', true);
-app.use(express.urlencoded({ extended: false, limit: '150mb' }));
-app.use(express.json({ limit: '150mb' }));
+app.use(express.urlencoded({ extended: false, limit: '1mb' }));
+app.use(express.json({ limit: '15mb' }));
 app.use(express.static('public', { etag: true, maxAge: 86400000 * 30 }));
 
 app.locals.baseURL = process.env.URL_HOST;
