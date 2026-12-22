@@ -77,16 +77,37 @@
     } else {
       let content = '';
       if (res.sales.length > 0) {
-
-
+        let countCod = 0;
+        let countNormal = 0;
+        let providerCounts = {};
 
         res.sales.forEach(sale => {
 
           let cli = res.clients[sale.client];
           let montoCobrar = money_format(Number.parseFloat(sale.balance || 0) + Number.parseFloat(sale.delivery_amount || 0));
+          const isCod = sale.delivery_type === 'cobro_contra_entrega';
 
-          if (sale.delivery_type === 'cobro_contra_entrega') {
-            content += `<div class="col-12 col-md-6" id="card_guide_${sale.id}" data-name="${cli.name}">
+          if (isCod) countCod++;
+          else countNormal++;
+
+          let provKey = 'sin_proveedor';
+          let provLabel = 'Sin proveedor';
+          if (sale.delivery_type === 'local') {
+            provKey = 'local';
+            provLabel = 'Retiro en Tienda';
+          } else if (sale.delivery_provider) {
+            provKey = String(sale.delivery_provider);
+            provLabel = (res.providers && res.providers[sale.delivery_provider])
+              ? res.providers[sale.delivery_provider].name
+              : ('Proveedor #' + sale.delivery_provider);
+          }
+          if (!providerCounts[provKey]) {
+            providerCounts[provKey] = { label: provLabel, count: 0 };
+          }
+          providerCounts[provKey].count++;
+
+          if (isCod) {
+            content += `<div class="col-12 col-md-6 guide-pkg-card" id="card_guide_${sale.id}" data-name="${cli.name}" data-pkg-type="cod" data-pkg-provider="${provKey}">
               <div class="card">
                 <div class="card-body">
                   <h5 class="card-title" style="cursor: pointer;" onclick="copiarTextoAlPortapapeles('${sale.delivery_contact}')">${sale.delivery_contact}</h5>
@@ -104,7 +125,7 @@
 
           } else {
 
-            content += `<div class="col-12 col-md-6" id="card_guide_${sale.id}" data-name="${cli.name}">
+            content += `<div class="col-12 col-md-6 guide-pkg-card" id="card_guide_${sale.id}" data-name="${cli.name}" data-pkg-type="normal" data-pkg-provider="${provKey}">
               <div class="card">
                 <div class="card-body">
                   <h5 class="card-title" style="cursor: pointer;" onclick="copiarTextoAlPortapapeles('${cli.name}')">${cli.name}</h5>
@@ -121,10 +142,54 @@
             </div>`;
           }
         });
+
+        let provOptions = `<option value="all">Todos los proveedores (${res.sales.length})</option>`;
+        Object.keys(providerCounts).sort((a, b) => providerCounts[b].count - providerCounts[a].count).forEach(k => {
+          provOptions += `<option value="${k}">${providerCounts[k].label} (${providerCounts[k].count})</option>`;
+        });
+
+        let summaryBar = `<div class="col-12 mb-3">
+          <div class="card">
+            <div class="card-body py-3">
+              <div class="d-flex flex-wrap justify-content-between align-items-center" style="gap: 0.75rem;">
+                <div class="d-flex flex-wrap align-items-center" style="gap: 0.6rem;">
+                  <span class="badge bg-secondary p-2 guide-type-btn" data-type="all" style="font-size: 0.9rem; cursor: pointer; outline: 2px solid #fff;">Todos: ${res.sales.length}</span>
+                  <span class="badge bg-primary p-2 guide-type-btn" data-type="normal" style="font-size: 0.9rem; cursor: pointer;">Normales: ${countNormal}</span>
+                  <span class="badge p-2 guide-type-btn" data-type="cod" style="font-size: 0.9rem; cursor: pointer; background-color:#fd7e14; color:#fff;">Contra entrega: ${countCod}</span>
+                </div>
+                <div class="d-flex align-items-center" style="min-width: 260px; gap: 0.5rem;">
+                  <label for="guidesProviderFilter" class="mb-0 fw-bold text-nowrap">Proveedor:</label>
+                  <select id="guidesProviderFilter" class="form-control form-control-sm">${provOptions}</select>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>`;
+
+        document.querySelector("#guidesModaldiv").innerHTML = summaryBar + content;
+
+        let selectedType = 'all';
+        const applyGuidesFilters = () => {
+          const selectedProv = document.querySelector("#guidesProviderFilter").value;
+          document.querySelectorAll("#guidesModaldiv .guide-pkg-card").forEach(card => {
+            const matchType = selectedType === 'all' || card.dataset.pkgType === selectedType;
+            const matchProv = selectedProv === 'all' || card.dataset.pkgProvider === selectedProv;
+            card.style.display = (matchType && matchProv) ? '' : 'none';
+          });
+        };
+
+        document.querySelector("#guidesProviderFilter").addEventListener('change', applyGuidesFilters);
+        document.querySelectorAll("#guidesModaldiv .guide-type-btn").forEach(btn => {
+          btn.addEventListener('click', () => {
+            selectedType = btn.dataset.type;
+            document.querySelectorAll("#guidesModaldiv .guide-type-btn").forEach(b => b.style.outline = 'none');
+            btn.style.outline = '2px solid #fff';
+            applyGuidesFilters();
+          });
+        });
       } else {
-        content = '<p class="text-success">Genial, parece que vamos al día...</p>';
+        document.querySelector("#guidesModaldiv").innerHTML = '<p class="text-success">Genial, parece que vamos al día...</p>';
       }
-      document.querySelector("#guidesModaldiv").innerHTML = content;
     }
 
     // } catch (error) {
