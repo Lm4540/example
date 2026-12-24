@@ -85,7 +85,7 @@
               <div class="text-center mb-3 mt-3">
 
                 <% if (in_process.sucursal == user.sucursal) { %>
-                <% if (cliente.seller == user.employee || permission.includes('update_sales_of_another_user')) { %>
+                <% if (in_process.seller == user.employee || permission.includes('update_sales_of_another_user')) { %>
                 <% if (effectiveReserveSucursal == user.sucursal) { %>
                 <span class="badge bg-danger" style="cursor:pointer" id="show_to_add">Agregar producto</span>
                 <% } else { %>
@@ -206,7 +206,7 @@
                 </h5>
                 <% } else { %>
 
-                <% if (cliente.seller == user.employee || permission.includes('update_sales_of_another_user')) { %>
+                <% if (in_process.seller == user.employee || permission.includes('update_sales_of_another_user')) { %>
                 <% in_process_details.forEach(detail => { %>
 
                 <div class="col-12 col-sm-6 col-md-6 col-lg-4 product_item" id="product_item_<%=detail.id%>">

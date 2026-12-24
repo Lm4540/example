@@ -1,4 +1,4 @@
-<% if (cliente.seller == user.employee || permission.includes('update_sales_of_another_user')) {
+<% if ((in_process !== null ? in_process.seller == user.employee : cliente.seller == user.employee) || permission.includes('update_sales_of_another_user')) {
       if (cliente.type == 'major') { %>
 <script src="/socket.io/socket.io.js"></script>
 <script>

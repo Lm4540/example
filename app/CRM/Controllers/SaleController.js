@@ -1209,7 +1209,8 @@ const SaleController = {
                 if (data.sale == "" || data.sale == null) {
                     let last_sale = await Sale.findOne({
                         where: {
-                            client: client.id
+                            client: client.id,
+                            delivery_type: { [Op.ne]: 'cobro_contra_entrega' }
                         },
                         order: [
                             ['id', 'DESC']
@@ -2122,7 +2123,7 @@ const SaleController = {
                     let last_sale = await Sale.findOne({
                         where: {
                             client: client.id,
-
+                            delivery_type: { [Op.ne]: 'cobro_contra_entrega' },
                         },
                         order: [
                             ['id', 'desc']
@@ -2370,7 +2371,10 @@ const SaleController = {
             let result = await sequelize.transaction(async (t) => {
                 if (sale == null) {
                     let last_sale = await Sale.findOne({
-                        where: { client: client.id },
+                        where: {
+                            client: client.id,
+                            delivery_type: { [Op.ne]: 'cobro_contra_entrega' }
+                        },
                         order: [['id', 'DESC']]
                     });
 
@@ -2560,7 +2564,8 @@ const SaleController = {
                 if (sale == null) {
                     let last_sale = await Sale.findOne({
                         where: {
-                            client: client.id
+                            client: client.id,
+                            delivery_type: { [Op.ne]: 'cobro_contra_entrega' }
                         },
                         order: [
                             ['id', 'DESC']

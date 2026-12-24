@@ -49,6 +49,12 @@ app.get('/', Auth.Authenticated, async (req, res) => {
 app.use(Cleaner.clean);
 app.use(Auth.Authenticated, require('./app/Routes'));
 
+app.use((req, res) => {
+    return req.method === 'GET'
+        ? res.status(404).render('Common/404', { aditional: 'Ruta o recurso no encontrado' })
+        : res.status(404).json({ error: 'Ruta o recurso no encontrado' });
+});
+
 app.use((err, req, res, next) => {
     console.error(err);
     if (res.headersSent) {
